@@ -19,6 +19,11 @@ FINDING_TYPES = (
     "duplication",
     "missing_tests",
     "dead_code",
+    "long_parameter_list",
+    "missing_docstring",
+    "unused_import",
+    "unused_variable",
+    "magic_number",
 )
 
 
@@ -56,11 +61,11 @@ class Finding:
 
 
 def write_findings(findings: List[Finding], path: str) -> None:
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         json.dump([fnd.to_dict() for fnd in findings], f, indent=2)
 
 
 def read_findings(path: str) -> List[Finding]:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         raw = json.load(f)
     return [Finding.from_dict(d) for d in raw]

@@ -73,7 +73,7 @@ def enrich_fan_in(repo_root: str, rel_path: str, all_py_files: List[str]) -> int
         if other == rel_path:
             continue
         try:
-            with open(os.path.join(repo_root, other)) as f:
+            with open(os.path.join(repo_root, other), encoding="utf-8") as f:
                 src = f.read()
         except OSError:
             continue

@@ -64,7 +64,7 @@ def analyze(repo_root: str, rel_path: str, source: str) -> List[Finding]:
     test_file = _find_test_file(repo_root, rel_path)
     test_source = ""
     if test_file:
-        with open(test_file) as f:
+        with open(test_file, encoding="utf-8") as f:
             test_source = f.read()
 
     findings: List[Finding] = []

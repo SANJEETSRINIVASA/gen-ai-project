@@ -1,33 +1,49 @@
 """
 agent/orchestrator.py
 
-Phase 5: the agentic loop. Claude (Opus 4.8) is given the 6 MCP tools
-(schemas from mcp_server/tools.py) and, for each top-ranked finding, is
-free to call read_finding / read_file_snippet / get_standards /
-search_codebase / propose_fix / run_tests in whatever order it wants,
-self-verifying its own fix before moving on, until it either confirms a
-passing fix or gives up and reports why.
+Phase 5: the agentic loop. An LLM (see agent/llm_client.py; Groq's hosted
+Llama models by default) is given the 6 MCP tools (schemas from
+mcp_server/tools.py) and, for each top-ranked finding, is free to call
+read_finding / read_file_snippet / get_standards / search_codebase /
+propose_fix / run_tests in whatever order it wants, self-verifying its
+own fix before moving on, until it either confirms a passing fix or gives
+up and reports why.
 
-Tool execution here dispatches in-process into mcp_server/tools.py
-(same functions the stdio server in mcp_server/server.py exposes) --
-swap `_execute_tool` for a real MCP stdio client session if you want the
-literal subprocess-over-stdio transport instead of an in-process call;
-the tool contracts (schemas + semantics) are identical either way.
+Two tool-execution transports, selected by `run(..., transport=...)`
+(`python main.py run --transport {in-process,mcp}`):
+
+  in-process (default) -- _execute_tool() dispatches directly into
+    mcp_server/tools.py's plain functions. No subprocess, no protocol.
+  mcp -- spawns `python -m mcp_server.server --repo-root <repo>` and
+    drives the same 6 tools over a real MCP stdio session via the
+    official `mcp` SDK client (_resolve_finding_mcp / _run_mcp_session).
+
+The model side is identical either way: same TOOL_SCHEMAS, same
+MAX_TOOL_TURNS budget, same system prompt. Only how a chosen tool call is
+executed differs. MCP session setup (spawn + initialize + tool-schema
+sanity check) is wrapped in a try/except; any failure there falls the
+*whole run* back to in-process (session-level fallback, not per-call --
+simpler and more honest than pretending per-call fallback is free) and
+prints a one-line explanation of which transport actually served the run.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import sys
+import time
 from typing import Dict, List, Optional
 
 from analyzers.base import Finding, write_findings
 from analyzers.scan import scan, _walk_files, PY_EXTS
 from agent.scoring import score_findings, ScoredFinding
+from agent import llm_client
 from agent import roadmap as roadmap_mod
 from mcp_server import tools as mcp_tools
 
-ORCH_MODEL = "claude-opus-4-8"
 MAX_TOOL_TURNS = 8
+MAX_API_RETRIES = 2  # Groq/Llama occasionally emits a malformed tool call; resample before giving up
 
 AGENT_SYSTEM_PROMPT = """You are an autonomous refactoring agent. You've been given one technical-debt
 finding to resolve. You have tools to inspect the finding, read the surrounding code, retrieve coding
@@ -59,59 +75,312 @@ def _execute_tool(repo_root: str, findings_path: str, name: str, tool_input: Dic
     raise ValueError(f"Unknown tool: {name}")
 
 
-def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding) -> Dict:
-    """Drives one finding through the agent loop. Returns a fix-result dict
-    suitable for agent/roadmap.py, e.g. {"applied": True, "tests_passed": True, "diff": "..."}."""
-    import anthropic
-    client = anthropic.Anthropic()
+def _record_fix_result(last_fix_result: Dict, name: str, result) -> None:
+    if name == "propose_fix":
+        last_fix_result["diff"] = result.get("diff")
+    if name == "run_tests":
+        last_fix_result["applied"] = result.get("applied", False)
+        last_fix_result["tests_passed"] = result.get("tests_passed")
 
-    messages = [{
-        "role": "user",
-        "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}",
-    }]
-    last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None}
 
+def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
+                     latencies: Optional[Dict[str, List[float]]] = None) -> Dict:
+    """Drives one finding through the agent loop (in-process transport).
+    Returns a fix-result dict suitable for agent/roadmap.py, e.g.
+    {"applied": True, "tests_passed": True, "diff": "..."}.
+    Raises llm_client.RateLimitExhausted if the provider's rate limit is hit --
+    callers should stop attempting further findings rather than catch-and-continue,
+    since a hard quota won't clear itself between findings.
+
+    `latencies`, if given, accumulates wall-clock seconds per tool name plus
+    a "_resolve_finding_total" key -- passed in by run() so timings share
+    one dict across every finding in a run (see Task 1e instrumentation)."""
+    if latencies is None:
+        latencies = {}
+    tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
+
+    messages = [
+        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
+    ]
+    last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None, "error": None}
+
+    turn_start = time.monotonic()
     for _ in range(MAX_TOOL_TURNS):
-        resp = client.messages.create(
-            model=ORCH_MODEL,
-            max_tokens=2000,
-            system=AGENT_SYSTEM_PROMPT,
-            tools=mcp_tools.TOOL_SCHEMAS,
-            messages=messages,
-        )
-        messages.append({"role": "assistant", "content": resp.content})
+        resp, last_err = None, None
+        for _attempt in range(MAX_API_RETRIES):
+            try:
+                resp = llm_client.create_chat_completion(
+                    model=llm_client.ORCH_MODEL,
+                    max_tokens=2000,
+                    messages=messages,
+                    tools=tools,
+                )
+                break
+            except llm_client.RateLimitExhausted:
+                raise  # retrying burns another request against the same limit; stop now
+            except Exception as e:  # noqa: BLE001 -- resample rather than give up on the first
+                last_err = e  # malformed generation; if it keeps failing, surface it and stop
+        if resp is None:
+            last_fix_result["error"] = str(last_err)
+            break
+        msg = resp.choices[0].message
+        messages.append(msg.model_dump(exclude_none=True))
 
-        if resp.stop_reason != "tool_use":
+        if not msg.tool_calls:
             break  # model produced its final RESOLVED/UNRESOLVED summary
 
-        tool_results = []
-        for block in resp.content:
-            if block.type != "tool_use":
-                continue
+        for call in msg.tool_calls:
             try:
-                result = _execute_tool(repo_root, findings_path, block.name, block.input)
-                if block.name == "propose_fix":
-                    last_fix_result["diff"] = result.get("diff")
-                if block.name == "run_tests":
-                    last_fix_result["applied"] = result.get("applied", False)
-                    last_fix_result["tests_passed"] = result.get("tests_passed")
+                tool_input = json.loads(call.function.arguments or "{}")
+                t0 = time.monotonic()
+                result = _execute_tool(repo_root, findings_path, call.function.name, tool_input)
+                latencies.setdefault(call.function.name, []).append(time.monotonic() - t0)
+                _record_fix_result(last_fix_result, call.function.name, result)
                 content = json.dumps(result) if not isinstance(result, str) else result
+            except llm_client.RateLimitExhausted:
+                raise  # propose_fix hit the limit internally -- stop, don't feed back to the model
             except Exception as e:  # noqa: BLE001 -- surface the error to the model, don't crash the loop
                 content = json.dumps({"error": str(e)})
-            tool_results.append({
-                "type": "tool_result",
-                "tool_use_id": block.id,
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
                 "content": content,
             })
-        messages.append({"role": "user", "content": tool_results})
 
+    latencies.setdefault("_resolve_finding_total", []).append(time.monotonic() - turn_start)
     return last_fix_result
 
 
+def _resolve_in_process(repo_root: str, findings_path: str, scored: List[ScoredFinding],
+                         top_n: int) -> "tuple[Dict[str, Dict], Dict[str, List[float]]]":
+    """Resolve top_n findings via in-process dispatch, sharing one
+    latencies dict across all of them (Task 1e instrumentation)."""
+    fixes: Dict[str, Dict] = {}
+    latencies: Dict[str, List[float]] = {}
+    for sf in scored[:top_n]:
+        try:
+            fixes[sf.finding.id] = resolve_finding(repo_root, findings_path, sf, latencies)
+        except llm_client.RateLimitExhausted as e:
+            # every remaining finding would fail identically -- stop burning requests
+            fixes[sf.finding.id] = {
+                "applied": False, "tests_passed": None, "diff": None,
+                "error": f"rate limit exhausted, stopping further fix attempts: {e}",
+            }
+            break
+        except Exception as e:  # noqa: BLE001 -- one finding's agent loop failing
+            # shouldn't lose the roadmap for every other finding
+            fixes[sf.finding.id] = {
+                "applied": False, "tests_passed": None, "diff": None, "error": str(e),
+            }
+    return fixes, latencies
+
+
+# ---------------------------------------------------------------------
+# MCP stdio transport (Task 1: python main.py run --transport mcp)
+# ---------------------------------------------------------------------
+
+def _normalize_mcp_content(result) -> str:
+    """Make an MCP CallToolResult read exactly like what the in-process
+    path hands the model. _execute_tool's callers do
+    `json.dumps(result) if not isinstance(result, str) else result` --
+    match that shape here too so the model sees equivalent tool-result
+    text regardless of transport (a fair comparison for Task 1e, and
+    required for _record_fix_result to parse propose_fix/run_tests output).
+
+    FastMCP quirk this specifically works around: a tool that returns a
+    Python `list` (e.g. search_codebase) comes back as one TextContent
+    block *per list item*, not one block containing a JSON array -- so
+    multi-block responses are reassembled into a single list here."""
+    if result.isError:
+        message = " ".join(getattr(b, "text", "") for b in result.content)
+        return json.dumps({"error": message})
+
+    blocks = [getattr(b, "text", "") for b in result.content]
+    if not blocks:
+        return "[]"  # only search_codebase can plausibly return an empty collection
+    if len(blocks) == 1:
+        try:
+            parsed = json.loads(blocks[0])
+        except (json.JSONDecodeError, ValueError):
+            return blocks[0]  # a bare string result (e.g. read_file_snippet, get_standards)
+        return json.dumps(parsed)
+    return json.dumps([json.loads(b) for b in blocks])  # reassembled list-of-dicts
+
+
+TOOL_CALL_TIMEOUT_SECONDS = 320  # a bit above run_tests' own internal 300s pytest timeout
+
+
+async def _call_tool_mcp(session, name: str, tool_input: Dict, latencies: Dict[str, List[float]]) -> str:
+    """A hung tool call (e.g. the stdin-inheritance deadlock in nested
+    subprocesses -- see agent/fixgen.py's apply_and_verify docstring) would
+    otherwise freeze the whole run forever with no signal. Bound every call
+    so a hang surfaces as a clear, catchable error instead."""
+    t0 = time.monotonic()
+    try:
+        result = await asyncio.wait_for(session.call_tool(name, tool_input), timeout=TOOL_CALL_TIMEOUT_SECONDS)
+    finally:
+        latencies.setdefault(name, []).append(time.monotonic() - t0)
+    return _normalize_mcp_content(result)
+
+
+async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, List[float]]) -> Dict:
+    """Same control loop as resolve_finding(), but every tool call crosses
+    the MCP stdio boundary via `session` instead of an in-process dispatch.
+    The Groq call is still a blocking HTTP request, so it's run in a thread
+    (asyncio.to_thread) rather than stalling the event loop."""
+    tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
+
+    messages = [
+        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
+    ]
+    last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None, "error": None}
+
+    turn_start = time.monotonic()
+    for _ in range(MAX_TOOL_TURNS):
+        resp, last_err = None, None
+        for _attempt in range(MAX_API_RETRIES):
+            try:
+                resp = await asyncio.to_thread(
+                    llm_client.create_chat_completion,
+                    model=llm_client.ORCH_MODEL,
+                    max_tokens=2000,
+                    messages=messages,
+                    tools=tools,
+                )
+                break
+            except llm_client.RateLimitExhausted:
+                raise
+            except Exception as e:  # noqa: BLE001 -- resample rather than give up on the first
+                last_err = e
+        if resp is None:
+            last_fix_result["error"] = str(last_err)
+            break
+        msg = resp.choices[0].message
+        messages.append(msg.model_dump(exclude_none=True))
+
+        if not msg.tool_calls:
+            break  # model produced its final RESOLVED/UNRESOLVED summary
+
+        for call in msg.tool_calls:
+            try:
+                tool_input = json.loads(call.function.arguments or "{}")
+                content = await _call_tool_mcp(session, call.function.name, tool_input, latencies)
+                try:
+                    parsed = json.loads(content)
+                except (json.JSONDecodeError, ValueError):
+                    parsed = None
+                _record_fix_result(last_fix_result, call.function.name,
+                                    parsed if isinstance(parsed, dict) else {})
+            except llm_client.RateLimitExhausted:
+                raise  # propose_fix hit the limit server-side -- stop, don't feed back to the model
+            except Exception as e:  # noqa: BLE001 -- surface the error to the model, don't crash the loop
+                content = json.dumps({"error": str(e)})
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "content": content,
+            })
+
+    latencies.setdefault("_resolve_finding_total", []).append(time.monotonic() - turn_start)
+    return last_fix_result
+
+
+async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
+                            top_n: int) -> "tuple[Dict[str, Dict], Dict[str, List[float]]]":
+    """Spawns `python -m mcp_server.server --repo-root <repo>` and resolves
+    top_n findings over a single MCP stdio session. Session setup (spawn,
+    initialize, tool-schema sanity check) is *not* caught here -- a failure
+    there is meant to propagate so the caller can fall the whole run back
+    to in-process. Failures resolving an individual finding once the
+    session is up ARE caught per-finding, same as _resolve_in_process."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    server_params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "mcp_server.server", "--repo-root", str(repo_root)],
+        # StdioServerParameters defaults to a minimal environment (PATH, TEMP,
+        # etc.) that deliberately excludes everything else -- without this,
+        # the server's own propose_fix (it calls the LLM too, server-side)
+        # fails every time with "no GROQ_API_KEY set", key present or not.
+        env=dict(os.environ),
+    )
+
+    fixes: Dict[str, Dict] = {}
+    latencies: Dict[str, List[float]] = {}
+
+    async with stdio_client(server_params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            listed = await session.list_tools()
+            got = {t.name for t in listed.tools}
+            expected = {t["name"] for t in mcp_tools.TOOL_SCHEMAS}
+            if got != expected:
+                raise RuntimeError(f"MCP server tool mismatch: expected {sorted(expected)}, got {sorted(got)}")
+
+            for sf in scored[:top_n]:
+                try:
+                    fixes[sf.finding.id] = await _resolve_finding_mcp(session, sf, latencies)
+                except llm_client.RateLimitExhausted as e:
+                    fixes[sf.finding.id] = {
+                        "applied": False, "tests_passed": None, "diff": None,
+                        "error": f"rate limit exhausted, stopping further fix attempts: {e}",
+                    }
+                    break
+                except Exception as e:  # noqa: BLE001 -- one finding's agent loop failing
+                    fixes[sf.finding.id] = {
+                        "applied": False, "tests_passed": None, "diff": None, "error": str(e),
+                    }
+
+    return fixes, latencies
+
+
+def _print_latency_summary(transport: str, latencies: Dict[str, List[float]]) -> None:
+    totals = latencies.get("_resolve_finding_total")
+    if totals:
+        mean = sum(totals) / len(totals)
+        print(f"[transport] {transport}: {len(totals)} finding(s) resolved, "
+              f"mean resolve_finding latency {mean:.2f}s")
+    for name in sorted(k for k in latencies if k != "_resolve_finding_total"):
+        times = latencies[name]
+        print(f"[transport] {transport}: {name} called {len(times)}x, "
+              f"mean {sum(times) / len(times):.3f}s")
+
+
+def _resolve_top_findings(repo_root: str, findings_path: str, scored: List[ScoredFinding],
+                           top_n: int, transport: str) -> Dict[str, Dict]:
+    """Drives fix resolution for the top_n findings via the requested
+    transport, with a session-level fallback to in-process if the MCP
+    transport can't even get a session up (see _run_mcp_session's
+    docstring for what "session-level" means here)."""
+    fixes: Dict[str, Dict] = {}
+    latencies: Dict[str, List[float]] = {}
+    active = "in-process"
+
+    if transport == "mcp":
+        try:
+            fixes, latencies = asyncio.run(_run_mcp_session(repo_root, scored, top_n))
+            active = "mcp"
+            print(f"[transport] MCP stdio session active ({len(mcp_tools.TOOL_SCHEMAS)} tools)")
+        except Exception as e:  # noqa: BLE001 -- session-level fallback, not per-call
+            print(f"[transport] MCP unavailable ({e}), falling back to in-process dispatch")
+
+    if active == "in-process":
+        fixes, latencies = _resolve_in_process(repo_root, findings_path, scored, top_n)
+        print("[transport] in-process dispatch active")
+
+    _print_latency_summary(active, latencies)
+    return fixes
+
+
 def run(repo_root: str, out_path: str = "roadmap.md", top_n: int = 10,
-        attempt_fixes: bool = True) -> str:
+        attempt_fixes: bool = True, transport: str = "in-process") -> str:
     """Full agentic pass: scan -> score -> (optionally) resolve top_n findings
-    -> emit roadmap. Returns the roadmap markdown (also written to out_path)."""
+    -> emit roadmap. Returns the roadmap markdown (also written to out_path).
+    `transport`: "in-process" (default) or "mcp" -- see module docstring."""
     repo_root = os.path.abspath(repo_root)
     findings = scan(repo_root)
 
@@ -124,10 +393,8 @@ def run(repo_root: str, out_path: str = "roadmap.md", top_n: int = 10,
     scored = score_findings(findings, repo_root=repo_root, py_files=py_files)
 
     fixes: Dict[str, Dict] = {}
-    have_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
-    if attempt_fixes and have_key:
-        for sf in scored[:top_n]:
-            fixes[sf.finding.id] = resolve_finding(repo_root, findings_path, sf)
+    if attempt_fixes and llm_client.have_key():
+        fixes = _resolve_top_findings(repo_root, findings_path, scored, top_n, transport)
 
     md = roadmap_mod.generate_markdown(scored, fixes, repo_name=os.path.basename(repo_root))
     with open(out_path, "w", encoding="utf-8") as f:

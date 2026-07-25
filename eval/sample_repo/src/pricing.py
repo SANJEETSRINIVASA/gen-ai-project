@@ -8,6 +8,7 @@ per the project's documented "duplication needs jscpd" caveat).
 
 
 def tier_discount(price, tier):
+    """Apply the tiered discount schedule to a price."""
     if tier == "gold":
         return price * 0.8
     elif tier == "silver":
@@ -16,4 +17,5 @@ def tier_discount(price, tier):
 
 
 def format_price(cents):
+    """Format an integer cent amount as a dollar string."""
     return f"${cents / 100:.2f}"

@@ -1,0 +1,1656 @@
+[
+  {
+    "type": "missing_tests",
+    "file": "agent\\fixgen.py",
+    "line_start": 28,
+    "line_end": 57,
+    "description": "No test file found referencing 'propose_fix'",
+    "symbol": "propose_fix",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-f1853f80a9"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\fixgen.py",
+    "line_start": 60,
+    "line_end": 94,
+    "description": "No test file found referencing 'apply_and_verify'",
+    "symbol": "apply_and_verify",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-a532ff0358"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\llm_client.py",
+    "line_start": 24,
+    "line_end": 25,
+    "description": "No test file found referencing 'api_key'",
+    "symbol": "api_key",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-63a2f1664a"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\llm_client.py",
+    "line_start": 28,
+    "line_end": 29,
+    "description": "No test file found referencing 'have_key'",
+    "symbol": "have_key",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-d0be9c4eac"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\llm_client.py",
+    "line_start": 32,
+    "line_end": 34,
+    "description": "No test file found referencing 'client'",
+    "symbol": "client",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-17b19b6ef3"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\llm_client.py",
+    "line_start": 37,
+    "line_end": 51,
+    "description": "No test file found referencing 'to_openai_tools'",
+    "symbol": "to_openai_tools",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-cfa7a54497"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\orchestrator.py",
+    "line_start": 71,
+    "line_end": 110,
+    "description": "No test file found referencing 'resolve_finding'",
+    "symbol": "resolve_finding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-172cabc9f0"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\orchestrator.py",
+    "line_start": 113,
+    "line_end": 136,
+    "description": "No test file found referencing 'run'",
+    "symbol": "run",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-bf787bcc78"
+  },
+  {
+    "type": "high_complexity",
+    "file": "agent\\roadmap.py",
+    "line_start": 21,
+    "line_end": 62,
+    "description": "'generate_markdown' has cyclomatic complexity 11 (threshold 10) [radon]",
+    "symbol": "generate_markdown",
+    "metric": {
+      "complexity": 11,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-6a08a7c73f"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\roadmap.py",
+    "line_start": 21,
+    "line_end": 62,
+    "description": "No test file found referencing 'generate_markdown'",
+    "symbol": "generate_markdown",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-72f3b63a4b"
+  },
+  {
+    "type": "high_complexity",
+    "file": "agent\\scoring.py",
+    "line_start": 63,
+    "line_end": 94,
+    "description": "'_heuristic_score' has cyclomatic complexity 12 (threshold 10) [radon]",
+    "symbol": "_heuristic_score",
+    "metric": {
+      "complexity": 12,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-c45cd0e2a5"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\scoring.py",
+    "line_start": 34,
+    "line_end": 48,
+    "description": "No test file found referencing 'ScoredFinding'",
+    "symbol": "ScoredFinding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e42a4e41de"
+  },
+  {
+    "type": "missing_tests",
+    "file": "agent\\scoring.py",
+    "line_start": 118,
+    "line_end": 140,
+    "description": "No test file found referencing 'score_findings'",
+    "symbol": "score_findings",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-2ebbd73d27"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\base.py",
+    "line_start": 25,
+    "line_end": 28,
+    "description": "No test file found referencing 'make_id'",
+    "symbol": "make_id",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e665b17918"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\base.py",
+    "line_start": 32,
+    "line_end": 55,
+    "description": "No test file found referencing 'Finding'",
+    "symbol": "Finding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-3a2944505f"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\base.py",
+    "line_start": 58,
+    "line_end": 60,
+    "description": "No test file found referencing 'write_findings'",
+    "symbol": "write_findings",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-530ba01a45"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\base.py",
+    "line_start": 63,
+    "line_end": 66,
+    "description": "No test file found referencing 'read_findings'",
+    "symbol": "read_findings",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-fd20691b9c"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\churn.py",
+    "line_start": 18,
+    "line_end": 19,
+    "description": "No test file found referencing 'git_available'",
+    "symbol": "git_available",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-96b3ee581b"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\churn.py",
+    "line_start": 22,
+    "line_end": 40,
+    "description": "No test file found referencing 'compute_churn'",
+    "symbol": "compute_churn",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-70f7d21f80"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\complexity.py",
+    "line_start": 49,
+    "line_end": 87,
+    "description": "No test file found referencing 'analyze'",
+    "symbol": "analyze",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-d1b7a0f4c1"
+  },
+  {
+    "type": "high_complexity",
+    "file": "analyzers\\dead_code.py",
+    "line_start": 44,
+    "line_end": 79,
+    "description": "'analyze_repo' has cyclomatic complexity 13 (threshold 10) [radon]",
+    "symbol": "analyze_repo",
+    "metric": {
+      "complexity": 13,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-f810225551"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\dead_code.py",
+    "line_start": 44,
+    "line_end": 79,
+    "description": "No test file found referencing 'analyze_repo'",
+    "symbol": "analyze_repo",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-6769f64d0b"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\duplication.py",
+    "line_start": 22,
+    "line_end": 23,
+    "description": "No test file found referencing 'jscpd_available'",
+    "symbol": "jscpd_available",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-c48e0c9ca2"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\duplication.py",
+    "line_start": 26,
+    "line_end": 70,
+    "description": "No test file found referencing 'analyze_repo'",
+    "symbol": "analyze_repo",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-7868b222e9"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\long_function.py",
+    "line_start": 17,
+    "line_end": 38,
+    "description": "No test file found referencing 'analyze'",
+    "symbol": "analyze",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-3cda620c63"
+  },
+  {
+    "type": "high_complexity",
+    "file": "analyzers\\missing_tests.py",
+    "line_start": 54,
+    "line_end": 87,
+    "description": "'analyze' has cyclomatic complexity 11 (threshold 10) [radon]",
+    "symbol": "analyze",
+    "metric": {
+      "complexity": 11,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-dba3f99747"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\missing_tests.py",
+    "line_start": 54,
+    "line_end": 87,
+    "description": "No test file found referencing 'analyze'",
+    "symbol": "analyze",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-106392c1ec"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\scan.py",
+    "line_start": 35,
+    "line_end": 55,
+    "description": "No test file found referencing 'scan'",
+    "symbol": "scan",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-0652306f59"
+  },
+  {
+    "type": "missing_tests",
+    "file": "analyzers\\scan.py",
+    "line_start": 58,
+    "line_end": 61,
+    "description": "No test file found referencing 'scan_to_file'",
+    "symbol": "scan_to_file",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-5ed0e0bb0c"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\fixgen.py",
+    "line_start": 29,
+    "line_end": 55,
+    "description": "No test file found referencing 'propose_fix'",
+    "symbol": "propose_fix",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-7751418a78"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\fixgen.py",
+    "line_start": 58,
+    "line_end": 92,
+    "description": "No test file found referencing 'apply_and_verify'",
+    "symbol": "apply_and_verify",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-8198b4b7ba"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\orchestrator.py",
+    "line_start": 62,
+    "line_end": 108,
+    "description": "No test file found referencing 'resolve_finding'",
+    "symbol": "resolve_finding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-0b72966bd0"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\orchestrator.py",
+    "line_start": 111,
+    "line_end": 135,
+    "description": "No test file found referencing 'run'",
+    "symbol": "run",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-1ed487a54d"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\agent\\roadmap.py",
+    "line_start": 21,
+    "line_end": 62,
+    "description": "'generate_markdown' has cyclomatic complexity 11 (threshold 10) [radon]",
+    "symbol": "generate_markdown",
+    "metric": {
+      "complexity": 11,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-c9c7aab95e"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\roadmap.py",
+    "line_start": 21,
+    "line_end": 62,
+    "description": "No test file found referencing 'generate_markdown'",
+    "symbol": "generate_markdown",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-0965c57b0a"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\agent\\scoring.py",
+    "line_start": 65,
+    "line_end": 96,
+    "description": "'_heuristic_score' has cyclomatic complexity 12 (threshold 10) [radon]",
+    "symbol": "_heuristic_score",
+    "metric": {
+      "complexity": 12,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-98a5f877f3"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\scoring.py",
+    "line_start": 36,
+    "line_end": 50,
+    "description": "No test file found referencing 'ScoredFinding'",
+    "symbol": "ScoredFinding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-eab3ade260"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\agent\\scoring.py",
+    "line_start": 119,
+    "line_end": 141,
+    "description": "No test file found referencing 'score_findings'",
+    "symbol": "score_findings",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-4f90fb4a46"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\base.py",
+    "line_start": 25,
+    "line_end": 28,
+    "description": "No test file found referencing 'make_id'",
+    "symbol": "make_id",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-097a4262f5"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\base.py",
+    "line_start": 32,
+    "line_end": 55,
+    "description": "No test file found referencing 'Finding'",
+    "symbol": "Finding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-3272063dc7"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\base.py",
+    "line_start": 58,
+    "line_end": 60,
+    "description": "No test file found referencing 'write_findings'",
+    "symbol": "write_findings",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-dbb3baa7e0"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\base.py",
+    "line_start": 63,
+    "line_end": 66,
+    "description": "No test file found referencing 'read_findings'",
+    "symbol": "read_findings",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-cc89960c38"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\churn.py",
+    "line_start": 18,
+    "line_end": 19,
+    "description": "No test file found referencing 'git_available'",
+    "symbol": "git_available",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-bc8a326591"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\churn.py",
+    "line_start": 22,
+    "line_end": 40,
+    "description": "No test file found referencing 'compute_churn'",
+    "symbol": "compute_churn",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-875c17bfdc"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\complexity.py",
+    "line_start": 49,
+    "line_end": 87,
+    "description": "No test file found referencing 'analyze'",
+    "symbol": "analyze",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e76ed7b5c2"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\analyzers\\dead_code.py",
+    "line_start": 44,
+    "line_end": 79,
+    "description": "'analyze_repo' has cyclomatic complexity 13 (threshold 10) [radon]",
+    "symbol": "analyze_repo",
+    "metric": {
+      "complexity": 13,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-4552784ebc"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\dead_code.py",
+    "line_start": 44,
+    "line_end": 79,
+    "description": "No test file found referencing 'analyze_repo'",
+    "symbol": "analyze_repo",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-269b2e2f31"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\duplication.py",
+    "line_start": 22,
+    "line_end": 23,
+    "description": "No test file found referencing 'jscpd_available'",
+    "symbol": "jscpd_available",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e3b8b88ba5"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\duplication.py",
+    "line_start": 26,
+    "line_end": 70,
+    "description": "No test file found referencing 'analyze_repo'",
+    "symbol": "analyze_repo",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-ee8ecf63e5"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\long_function.py",
+    "line_start": 17,
+    "line_end": 38,
+    "description": "No test file found referencing 'analyze'",
+    "symbol": "analyze",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-40552fc847"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\analyzers\\missing_tests.py",
+    "line_start": 54,
+    "line_end": 87,
+    "description": "'analyze' has cyclomatic complexity 11 (threshold 10) [radon]",
+    "symbol": "analyze",
+    "metric": {
+      "complexity": 11,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-1f5d1e27a1"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\missing_tests.py",
+    "line_start": 54,
+    "line_end": 87,
+    "description": "No test file found referencing 'analyze'",
+    "symbol": "analyze",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-d2c3331247"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\scan.py",
+    "line_start": 35,
+    "line_end": 55,
+    "description": "No test file found referencing 'scan'",
+    "symbol": "scan",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-4642627f41"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\analyzers\\scan.py",
+    "line_start": 58,
+    "line_end": 61,
+    "description": "No test file found referencing 'scan_to_file'",
+    "symbol": "scan_to_file",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-f298089047"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\orders.py",
+    "line_start": 28,
+    "line_end": 81,
+    "description": "'process_order' has cyclomatic complexity 20 (threshold 10) [radon]",
+    "symbol": "process_order",
+    "metric": {
+      "complexity": 20,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-4ba3da0817"
+  },
+  {
+    "type": "long_function",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\orders.py",
+    "line_start": 28,
+    "line_end": 81,
+    "description": "'process_order' is 54 lines long (threshold 50)",
+    "symbol": "process_order",
+    "metric": {
+      "lines": 54,
+      "threshold": 50
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_function-434e382bab"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\orders.py",
+    "line_start": 12,
+    "line_end": 17,
+    "description": "No test file found referencing 'legacy_discount_calc'",
+    "symbol": "legacy_discount_calc",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-a88886ebde"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\orders.py",
+    "line_start": 20,
+    "line_end": 25,
+    "description": "No test file found referencing 'apply_shipping_rules'",
+    "symbol": "apply_shipping_rules",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-24eab94e0d"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\orders.py",
+    "line_start": 28,
+    "line_end": 81,
+    "description": "No test file found referencing 'process_order'",
+    "symbol": "process_order",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-a6c747b025"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\pricing.py",
+    "line_start": 10,
+    "line_end": 15,
+    "description": "No test file found referencing 'tier_discount'",
+    "symbol": "tier_discount",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-6289de4273"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\sample_repo\\src\\pricing.py",
+    "line_start": 18,
+    "line_end": 19,
+    "description": "No test file found referencing 'format_price'",
+    "symbol": "format_price",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-aaed949bba"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\eval\\score_pipeline.py",
+    "line_start": 33,
+    "line_end": 68,
+    "description": "'evaluate' has cyclomatic complexity 12 (threshold 10) [radon]",
+    "symbol": "evaluate",
+    "metric": {
+      "complexity": 12,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-1d69ee4822"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\score_pipeline.py",
+    "line_start": 33,
+    "line_end": 68,
+    "description": "No test file found referencing 'evaluate'",
+    "symbol": "evaluate",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-76b758d672"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\eval\\score_pipeline.py",
+    "line_start": 71,
+    "line_end": 76,
+    "description": "No test file found referencing 'print_report'",
+    "symbol": "print_report",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-8d820c95b1"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\main.py",
+    "line_start": 26,
+    "line_end": 34,
+    "description": "No test file found referencing 'cmd_scan'",
+    "symbol": "cmd_scan",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-643245351d"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\main.py",
+    "line_start": 37,
+    "line_end": 53,
+    "description": "No test file found referencing 'cmd_score'",
+    "symbol": "cmd_score",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-94cbd3df94"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\main.py",
+    "line_start": 56,
+    "line_end": 59,
+    "description": "No test file found referencing 'cmd_run'",
+    "symbol": "cmd_run",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-2c392042c6"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\main.py",
+    "line_start": 62,
+    "line_end": 65,
+    "description": "No test file found referencing 'cmd_eval'",
+    "symbol": "cmd_eval",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-93628faab5"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\main.py",
+    "line_start": 68,
+    "line_end": 96,
+    "description": "No test file found referencing 'main'",
+    "symbol": "main",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-5475d8f1bc"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\server.py",
+    "line_start": 27,
+    "line_end": 69,
+    "description": "No test file found referencing 'build_server'",
+    "symbol": "build_server",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-bc69d8942e"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\server.py",
+    "line_start": 72,
+    "line_end": 78,
+    "description": "No test file found referencing 'main'",
+    "symbol": "main",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-c0ab0463ee"
+  },
+  {
+    "type": "high_complexity",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 68,
+    "line_end": 88,
+    "description": "'search_codebase' has cyclomatic complexity 11 (threshold 10) [radon]",
+    "symbol": "search_codebase",
+    "metric": {
+      "complexity": 11,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-18553ab472"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 21,
+    "line_end": 22,
+    "description": "No test file found referencing 'PathTraversalError'",
+    "symbol": "PathTraversalError",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-3de5bee76b"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 36,
+    "line_end": 41,
+    "description": "No test file found referencing 'read_finding'",
+    "symbol": "read_finding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-059584622c"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 47,
+    "line_end": 55,
+    "description": "No test file found referencing 'read_file_snippet'",
+    "symbol": "read_file_snippet",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e3a0f87984"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 61,
+    "line_end": 62,
+    "description": "No test file found referencing 'get_standards'",
+    "symbol": "get_standards",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-4775a8434d"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 68,
+    "line_end": 88,
+    "description": "No test file found referencing 'search_codebase'",
+    "symbol": "search_codebase",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-95ab3c2a69"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 94,
+    "line_end": 101,
+    "description": "No test file found referencing 'propose_fix'",
+    "symbol": "propose_fix",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-deacc9ee8f"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\mcp_server\\tools.py",
+    "line_start": 107,
+    "line_end": 111,
+    "description": "No test file found referencing 'run_tests'",
+    "symbol": "run_tests",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-58431b6a5e"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\rag\\index.py",
+    "line_start": 25,
+    "line_end": 33,
+    "description": "No test file found referencing 'is_available'",
+    "symbol": "is_available",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-26ec8adedf"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\rag\\index.py",
+    "line_start": 57,
+    "line_end": 94,
+    "description": "No test file found referencing 'build_index'",
+    "symbol": "build_index",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-b59be5b520"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\rag\\index.py",
+    "line_start": 97,
+    "line_end": 105,
+    "description": "No test file found referencing 'query'",
+    "symbol": "query",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-a3ccd682b3"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\rag\\retrieval.py",
+    "line_start": 45,
+    "line_end": 59,
+    "description": "No test file found referencing 'get_standards'",
+    "symbol": "get_standards",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e37cf67114"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\rag\\retrieval.py",
+    "line_start": 62,
+    "line_end": 82,
+    "description": "No test file found referencing 'enrich_fan_in'",
+    "symbol": "enrich_fan_in",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-017ec6fd9a"
+  },
+  {
+    "type": "missing_tests",
+    "file": "code-debt-collector\\rag\\standards.py",
+    "line_start": 42,
+    "line_end": 51,
+    "description": "No test file found referencing 'lookup'",
+    "symbol": "lookup",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-a5330d7934"
+  },
+  {
+    "type": "high_complexity",
+    "file": "eval\\sample_repo\\src\\orders.py",
+    "line_start": 28,
+    "line_end": 81,
+    "description": "'process_order' has cyclomatic complexity 20 (threshold 10) [radon]",
+    "symbol": "process_order",
+    "metric": {
+      "complexity": 20,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-980016bd84"
+  },
+  {
+    "type": "long_function",
+    "file": "eval\\sample_repo\\src\\orders.py",
+    "line_start": 28,
+    "line_end": 81,
+    "description": "'process_order' is 54 lines long (threshold 50)",
+    "symbol": "process_order",
+    "metric": {
+      "lines": 54,
+      "threshold": 50
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_function-524e442c56"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\sample_repo\\src\\orders.py",
+    "line_start": 12,
+    "line_end": 17,
+    "description": "No test file found referencing 'legacy_discount_calc'",
+    "symbol": "legacy_discount_calc",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-1e0b08f234"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\sample_repo\\src\\orders.py",
+    "line_start": 20,
+    "line_end": 25,
+    "description": "No test file found referencing 'apply_shipping_rules'",
+    "symbol": "apply_shipping_rules",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-3560eb491e"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\sample_repo\\src\\orders.py",
+    "line_start": 28,
+    "line_end": 81,
+    "description": "No test file found referencing 'process_order'",
+    "symbol": "process_order",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-df99a6e7a7"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\sample_repo\\src\\pricing.py",
+    "line_start": 10,
+    "line_end": 15,
+    "description": "No test file found referencing 'tier_discount'",
+    "symbol": "tier_discount",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-476c8c42ee"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\sample_repo\\src\\pricing.py",
+    "line_start": 18,
+    "line_end": 19,
+    "description": "No test file found referencing 'format_price'",
+    "symbol": "format_price",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-bd8f0e74cb"
+  },
+  {
+    "type": "high_complexity",
+    "file": "eval\\score_pipeline.py",
+    "line_start": 33,
+    "line_end": 68,
+    "description": "'evaluate' has cyclomatic complexity 12 (threshold 10) [radon]",
+    "symbol": "evaluate",
+    "metric": {
+      "complexity": 12,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-45a552ecbf"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\score_pipeline.py",
+    "line_start": 33,
+    "line_end": 68,
+    "description": "No test file found referencing 'evaluate'",
+    "symbol": "evaluate",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-4289734aad"
+  },
+  {
+    "type": "missing_tests",
+    "file": "eval\\score_pipeline.py",
+    "line_start": 71,
+    "line_end": 76,
+    "description": "No test file found referencing 'print_report'",
+    "symbol": "print_report",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-94a9e8bec7"
+  },
+  {
+    "type": "missing_tests",
+    "file": "main.py",
+    "line_start": 29,
+    "line_end": 37,
+    "description": "No test file found referencing 'cmd_scan'",
+    "symbol": "cmd_scan",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-c9eb61ea95"
+  },
+  {
+    "type": "missing_tests",
+    "file": "main.py",
+    "line_start": 40,
+    "line_end": 56,
+    "description": "No test file found referencing 'cmd_score'",
+    "symbol": "cmd_score",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-d5c0871cd1"
+  },
+  {
+    "type": "missing_tests",
+    "file": "main.py",
+    "line_start": 59,
+    "line_end": 62,
+    "description": "No test file found referencing 'cmd_run'",
+    "symbol": "cmd_run",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-17a0703bfe"
+  },
+  {
+    "type": "missing_tests",
+    "file": "main.py",
+    "line_start": 65,
+    "line_end": 68,
+    "description": "No test file found referencing 'cmd_eval'",
+    "symbol": "cmd_eval",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-9d9f54afc0"
+  },
+  {
+    "type": "missing_tests",
+    "file": "main.py",
+    "line_start": 71,
+    "line_end": 99,
+    "description": "No test file found referencing 'main'",
+    "symbol": "main",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-453bcc6dd7"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\server.py",
+    "line_start": 27,
+    "line_end": 69,
+    "description": "No test file found referencing 'build_server'",
+    "symbol": "build_server",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-f0d697a7e2"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\server.py",
+    "line_start": 72,
+    "line_end": 78,
+    "description": "No test file found referencing 'main'",
+    "symbol": "main",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-5d82fde07f"
+  },
+  {
+    "type": "high_complexity",
+    "file": "mcp_server\\tools.py",
+    "line_start": 68,
+    "line_end": 88,
+    "description": "'search_codebase' has cyclomatic complexity 11 (threshold 10) [radon]",
+    "symbol": "search_codebase",
+    "metric": {
+      "complexity": 11,
+      "threshold": 10,
+      "source": "radon"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-d0dc285777"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 21,
+    "line_end": 22,
+    "description": "No test file found referencing 'PathTraversalError'",
+    "symbol": "PathTraversalError",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e1fbcb5652"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 36,
+    "line_end": 41,
+    "description": "No test file found referencing 'read_finding'",
+    "symbol": "read_finding",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-c60e859482"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 47,
+    "line_end": 55,
+    "description": "No test file found referencing 'read_file_snippet'",
+    "symbol": "read_file_snippet",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-047ef7e01c"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 61,
+    "line_end": 62,
+    "description": "No test file found referencing 'get_standards'",
+    "symbol": "get_standards",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-afc133f797"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 68,
+    "line_end": 88,
+    "description": "No test file found referencing 'search_codebase'",
+    "symbol": "search_codebase",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-7f0b2447ac"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 94,
+    "line_end": 101,
+    "description": "No test file found referencing 'propose_fix'",
+    "symbol": "propose_fix",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-8c7b6392f0"
+  },
+  {
+    "type": "missing_tests",
+    "file": "mcp_server\\tools.py",
+    "line_start": 107,
+    "line_end": 111,
+    "description": "No test file found referencing 'run_tests'",
+    "symbol": "run_tests",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-29911e906b"
+  },
+  {
+    "type": "missing_tests",
+    "file": "rag\\index.py",
+    "line_start": 25,
+    "line_end": 33,
+    "description": "No test file found referencing 'is_available'",
+    "symbol": "is_available",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-e6ac6ae5ea"
+  },
+  {
+    "type": "missing_tests",
+    "file": "rag\\index.py",
+    "line_start": 57,
+    "line_end": 94,
+    "description": "No test file found referencing 'build_index'",
+    "symbol": "build_index",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-cbf0cd1b77"
+  },
+  {
+    "type": "missing_tests",
+    "file": "rag\\index.py",
+    "line_start": 97,
+    "line_end": 105,
+    "description": "No test file found referencing 'query'",
+    "symbol": "query",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-f22a4a3e5a"
+  },
+  {
+    "type": "missing_tests",
+    "file": "rag\\retrieval.py",
+    "line_start": 45,
+    "line_end": 59,
+    "description": "No test file found referencing 'get_standards'",
+    "symbol": "get_standards",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-3491e87b5c"
+  },
+  {
+    "type": "missing_tests",
+    "file": "rag\\retrieval.py",
+    "line_start": 62,
+    "line_end": 82,
+    "description": "No test file found referencing 'enrich_fan_in'",
+    "symbol": "enrich_fan_in",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-0ef1214f6e"
+  },
+  {
+    "type": "missing_tests",
+    "file": "rag\\standards.py",
+    "line_start": 42,
+    "line_end": 51,
+    "description": "No test file found referencing 'lookup'",
+    "symbol": "lookup",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-81792990b4"
+  }
+]

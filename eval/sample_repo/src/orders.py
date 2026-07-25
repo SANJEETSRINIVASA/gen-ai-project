@@ -10,6 +10,7 @@ Planted debt (see eval/ground_truth.json):
 
 
 def legacy_discount_calc(price, tier):
+    """Apply the old tiered discount schedule to a price."""
     if tier == "gold":
         return price * 0.8
     elif tier == "silver":
@@ -18,6 +19,7 @@ def legacy_discount_calc(price, tier):
 
 
 def apply_shipping_rules(order):
+    """Return the shipping method that applies to this order."""
     if order["weight"] > 50:
         return "freight"
     if order["destination"] == "international":
@@ -26,6 +28,7 @@ def apply_shipping_rules(order):
 
 
 def process_order(order):
+    """Price, discount, and ship a single order, mutating it in place."""
     status = "pending"
     total = 0
     for item in order["items"]:

@@ -3,9 +3,9 @@ rag/index.py
 
 Builds a Chroma collection of (a) code chunks from the target repo and
 (b) a small coding-standards corpus, embedded with Voyage's
-voyage-code-3 model. Anthropic doesn't ship an embeddings API, so this is
-a deliberate two-provider split: Voyage embeds, Claude reasons
-(see agent/scoring.py).
+voyage-code-3 model. The LLM used for reasoning (see agent/llm_client.py)
+has no embeddings API of its own, so this is a deliberate two-provider
+split: Voyage embeds, the LLM reasons (see agent/scoring.py).
 
 Imports are lazy and everything here is optional: if `voyageai` or
 `chromadb` aren't installed, or VOYAGE_API_KEY isn't set, `is_available()`
@@ -66,7 +66,7 @@ def build_index(repo_root: str, py_files: List[str], standards_text: Optional[Li
 
     all_chunks = []
     for rel in py_files:
-        with open(os.path.join(repo_root, rel)) as f:
+        with open(os.path.join(repo_root, rel), encoding="utf-8") as f:
             source = f.read()
         all_chunks.extend(_chunk_python(repo_root, rel, source))
 

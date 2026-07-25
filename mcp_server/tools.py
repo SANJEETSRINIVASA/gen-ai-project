@@ -47,7 +47,7 @@ def read_finding(findings_path: str, finding_id: str) -> Dict:
 def read_file_snippet(repo_root: str, rel_path: str, line_start: int, line_end: int,
                        context: int = 3) -> str:
     full = _safe_path(repo_root, rel_path)
-    with open(full) as f:
+    with open(full, encoding="utf-8") as f:
         lines = f.readlines()
     start = max(0, line_start - 1 - context)
     end = min(len(lines), line_end + context)
@@ -77,7 +77,7 @@ def search_codebase(repo_root: str, pattern: str, max_results: int = 50) -> List
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, repo_root)
             try:
-                with open(full, errors="ignore") as f:
+                with open(full, encoding="utf-8", errors="ignore") as f:
                     for i, line in enumerate(f, start=1):
                         if regex.search(line):
                             results.append({"file": rel, "line": i, "text": line.rstrip()})
