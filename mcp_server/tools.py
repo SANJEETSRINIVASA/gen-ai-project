@@ -22,6 +22,23 @@ class PathTraversalError(Exception):
     pass
 
 
+class NoDiffCachedError(Exception):
+    """run_tests was called for a finding_id with no cached diff -- propose_fix
+    must be called first for that id. Retryable: the model should call
+    propose_fix, then retry run_tests with the same finding_id."""
+
+
+# finding_id -> diff text, populated by propose_fix() and consumed by
+# run_tests(). Deliberately module-level, not passed around: this file is
+# imported exactly once per session on both transports -- the same Python
+# process for in-process dispatch, and the same long-lived spawned
+# subprocess for the whole MCP session (one spawn serves every finding in
+# a `run`) -- so a plain dict here is visible to both tools on both paths
+# without any extra plumbing. See run_tests()'s docstring for why this
+# cache exists at all (it isn't just an optimization).
+_DIFF_CACHE: Dict[str, str] = {}
+
+
 def _safe_path(repo_root: str, rel_path: str) -> str:
     repo_root = os.path.abspath(repo_root)
     full = os.path.abspath(os.path.join(repo_root, rel_path))
@@ -101,22 +118,42 @@ def search_codebase(repo_root: str, pattern: str, max_results: int = 50) -> List
 # ---------------------------------------------------------------------
 def propose_fix(repo_root: str, findings_path: str, finding_id: str) -> Dict:
     """Thin wrapper around agent.fixgen -- kept here so the MCP tool surface
-    is the single place the agent dispatches through."""
+    is the single place the agent dispatches through. Caches the diff under
+    finding_id (see _DIFF_CACHE) so run_tests() can apply it without the
+    model ever having to carry the diff text itself."""
     from agent import fixgen  # local import: avoids mcp_server <-> agent import cycle at module load
     finding_dict = read_finding(findings_path, finding_id)
     finding = Finding.from_dict(finding_dict)
     snippet = read_file_snippet(repo_root, finding.file, finding.line_start, finding.line_end,
                                  numbered=False)
-    return fixgen.propose_fix(finding, snippet, repo_root)
+    result = fixgen.propose_fix(finding, snippet, repo_root)
+    _DIFF_CACHE[finding_id] = result.get("diff", "")
+    return result
 
 
 # ---------------------------------------------------------------------
 # Tool 6: run_tests
 # ---------------------------------------------------------------------
-def run_tests(repo_root: str, diff_text: str) -> Dict:
-    """Applies `diff_text` to a throwaway copy of repo_root and runs its
-    test suite. Never touches the caller's actual tree."""
+def run_tests(repo_root: str, finding_id: str) -> Dict:
+    """Applies the diff most recently proposed for finding_id (via
+    propose_fix, server-side cached in _DIFF_CACHE) to a throwaway copy of
+    repo_root and runs its test suite. Never touches the caller's actual
+    tree.
+
+    Deliberately takes finding_id, not diff text: the model used to have to
+    copy propose_fix's (possibly large, multi-line) diff text verbatim into
+    this tool's own arguments, and a real failure mode was observed where it
+    double-escaped that text in the process (literal "\\n" instead of actual
+    newlines), corrupting the diff -- git reported "corrupt patch" even
+    though the diff propose_fix generated was valid. Passing back an id the
+    model already has instead of a multi-line string it has to retype
+    eliminates that whole failure mode structurally."""
     from agent import fixgen
+    if finding_id not in _DIFF_CACHE:
+        raise NoDiffCachedError(
+            f"No diff cached for finding_id {finding_id!r} -- call propose_fix first."
+        )
+    diff_text = _DIFF_CACHE[finding_id]
     return fixgen.apply_and_verify(repo_root, diff_text)
 
 
@@ -172,11 +209,13 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "run_tests",
-        "description": "Apply a unified diff to a throwaway copy of the repo and run its tests.",
+        "description": "Apply the most recently proposed fix for a finding id to a throwaway copy "
+                       "of the repo and run its tests. Requires propose_fix to have been called "
+                       "for this finding_id first.",
         "input_schema": {
             "type": "object",
-            "properties": {"diff_text": {"type": "string"}},
-            "required": ["diff_text"],
+            "properties": {"finding_id": {"type": "string"}},
+            "required": ["finding_id"],
         },
     },
 ]

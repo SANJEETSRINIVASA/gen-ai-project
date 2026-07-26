@@ -47,12 +47,14 @@ MAX_TOOL_RETRIES = 3  # Groq/Llama occasionally emits a malformed tool call; res
 
 AGENT_SYSTEM_PROMPT = """You are an autonomous refactoring agent. You've been given one technical-debt
 finding to resolve. You have tools to inspect the finding, read the surrounding code, retrieve coding
-standards, search the codebase for related usages, propose a unified-diff fix, and run the test suite
-against that fix in a sandbox.
+standards, search the codebase for related usages, propose a fix, and run the test suite against that
+fix in a sandbox.
 
 Work the tools in whatever order makes sense, but always call `propose_fix` before `run_tests`, and
-always call `run_tests` to self-verify before concluding. If tests fail, you may call `propose_fix`
-again with what you learned (mention the failure in your next message) up to a couple of times.
+always call `run_tests` to self-verify before concluding. run_tests takes the same finding_id you
+already have -- it automatically applies whatever you most recently proposed for that finding; you
+never need to pass diff text yourself. If tests fail, you may call `propose_fix` again with what you
+learned (mention the failure in your next message) up to a couple of times.
 When you're done, reply with a final plain-text summary (no more tool calls) starting with either
 "RESOLVED:" or "UNRESOLVED:" followed by one sentence explaining the outcome."""
 
@@ -71,7 +73,7 @@ def _execute_tool(repo_root: str, findings_path: str, name: str, tool_input: Dic
     if name == "propose_fix":
         return mcp_tools.propose_fix(repo_root, findings_path, tool_input["finding_id"])
     if name == "run_tests":
-        return mcp_tools.run_tests(repo_root, tool_input["diff_text"])
+        return mcp_tools.run_tests(repo_root, tool_input["finding_id"])
     raise ValueError(f"Unknown tool: {name}")
 
 

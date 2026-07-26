@@ -173,7 +173,13 @@ def apply_and_verify(repo_root: str, diff_text: str, test_command: Optional[list
         shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git"))
 
         diff_path = os.path.join(tmp, "fix.diff")
-        with open(diff_path, "w") as f:
+        # newline="" is required on Windows: the default text-mode write translates
+        # every "\n" in diff_text to "\r\n", corrupting the diff against LF-only
+        # source files (git apply then rejects every context line -- confirmed via
+        # a raw byte dump showing "\r\n" on disk despite diff_text containing only
+        # "\n"). This bug predates and is independent of the diff-generation
+        # changes elsewhere in this file.
+        with open(diff_path, "w", encoding="utf-8", newline="") as f:
             f.write(diff_text if diff_text.endswith("\n") else diff_text + "\n")
 
         apply_cmd = ["git", "apply", "--reject", "--whitespace=fix", diff_path] \
@@ -201,11 +207,21 @@ def apply_and_verify(repo_root: str, diff_text: str, test_command: Optional[list
 
 
 def _detect_test_command(sandbox: str):
-    if os.path.exists(os.path.join(sandbox, "pytest.ini")) or \
-       os.path.exists(os.path.join(sandbox, "pyproject.toml")) or \
-       any(f.startswith("test_") for f in os.listdir(sandbox) if f.endswith(".py")):
-        if shutil.which("pytest"):
-            return ["pytest", "-q"]
+    tests_dir = os.path.join(sandbox, "tests")
+    has_marker = (
+        os.path.exists(os.path.join(sandbox, "pytest.ini"))
+        or os.path.exists(os.path.join(sandbox, "pyproject.toml"))
+        or any(f.startswith("test_") for f in os.listdir(sandbox) if f.endswith(".py"))
+        # every fixture repo in this project (eval/sample_repo, addition/, ...) puts
+        # tests in a tests/ subdirectory -- the checks above only look at the sandbox
+        # root, so without this a real test suite goes undetected and tests_passed
+        # silently stays None forever, regardless of whether the fix is actually right.
+        or (os.path.isdir(tests_dir) and any(
+            f.startswith("test_") and f.endswith(".py") for f in os.listdir(tests_dir)
+        ))
+    )
+    if has_marker and shutil.which("pytest"):
+        return ["pytest", "-q"]
     if os.path.exists(os.path.join(sandbox, "package.json")):
         if shutil.which("npm"):
             return ["npm", "test", "--silent"]

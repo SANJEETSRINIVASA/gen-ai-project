@@ -73,9 +73,11 @@ def build_server(repo_root: str):
         return tools.propose_fix(repo_root, _findings_path(repo_root), finding_id)
 
     @mcp.tool()
-    def run_tests(diff_text: str) -> dict:
-        """Apply a unified diff to a throwaway copy of the repo and run its tests."""
-        return tools.run_tests(repo_root, diff_text)
+    def run_tests(finding_id: str) -> dict:
+        """Apply the most recently proposed fix for this finding id (from
+        propose_fix, server-side cached) to a throwaway copy of the repo
+        and run its tests."""
+        return tools.run_tests(repo_root, finding_id)
 
     return mcp
 
