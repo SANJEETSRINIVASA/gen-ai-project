@@ -11,6 +11,12 @@ fixes as unified diffs, and emits a Markdown refactoring roadmap. See
 Polyglot: Python + JavaScript/TypeScript (analyzers walk both; duplication
 detection via `jscpd` is polyglot by construction).
 
+> **Note on repo layout**: this directory (`gen-ai-project/`) is the real,
+> live project root. `code-debt-collector/` at the repo root is a **stale,
+> pre-Groq-migration duplicate** running old Anthropic-based code — it is
+> not used by anything and should be ignored. See `ONBOARDING.md` for
+> details.
+
 ## How it maps to the course components
 
 | Component        | Where |
