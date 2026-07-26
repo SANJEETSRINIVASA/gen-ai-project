@@ -1,19 +1,38 @@
 """
 agent/fixgen.py
 
-Proposes refactoring fixes as unified diffs (via an LLM, see
-agent/llm_client.py), and verifies them safely: apply_and_verify() copies
-the repo to a throwaway tmp directory, applies the diff there, and runs
-the test suite -- it never touches the caller's actual working tree.
+Proposes refactoring fixes and verifies them safely: apply_and_verify()
+copies the repo to a throwaway tmp directory, applies the diff there, and
+runs the test suite -- it never touches the caller's actual working tree.
+
+propose_fix() does NOT ask the model to hand-author a unified diff. That
+design was tried first and was unreliable in three distinct ways observed
+in testing: the model would echo read_file_snippet's "NNN| " line-number
+prefixes into the diff body (fixed separately by showing it unprefixed
+source -- see mcp_server/tools.py's read_file_snippet(numbered=False));
+even with clean source, it would still sometimes invent wrong @@ hunk
+line numbers, or hallucinate a context line that isn't actually in the
+file -- both silently break `git apply`'s exact-context-match requirement.
+
+Instead, the model returns a STRUCTURED edit -- {"edits": [{"old_str":
+"<exact existing text>", "new_str": "<replacement>"}]}, str_replace
+semantics -- and the unified diff is built deterministically here with
+difflib.unified_diff(), which computes correct hunk headers and context
+by construction. The model only has to reproduce text it was already
+shown verbatim, not author line numbers or diff syntax it's never fully
+reliable at. propose_fix()'s return shape ({"finding_id", "diff"}) and
+run_tests' input (diff text) are unchanged -- nothing downstream needs to
+know this changed.
 """
 from __future__ import annotations
 
+import difflib
+import json
 import os
-import re
 import shutil
 import subprocess
 import tempfile
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from analyzers.base import Finding
 from agent import llm_client
@@ -21,42 +40,52 @@ from agent import llm_client
 SYSTEM_PROMPT = """You are refactoring a specific piece of technical debt in a codebase.
 You will be given a Finding (type, file, line range, description, metrics) and the current
 source snippet with surrounding context. Propose a minimal, behavior-preserving fix.
-Output ONLY a unified diff (the kind `git apply` accepts), starting with `--- a/<path>` and
-`+++ b/<path>` headers. Do not include explanation text outside the diff. Keep the change as
-small as possible while actually resolving the finding -- don't rewrite unrelated code."""
 
-MAX_FIX_ATTEMPTS = 2  # retries let the model self-correct a malformed diff instead of giving up
+Output ONLY strict JSON with this exact shape and nothing else:
+{"edits": [{"old_str": "<exact existing code, copied verbatim>", "new_str": "<replacement code>"}]}
 
-_DIFF_HEADER_RE = re.compile(r"^--- (a/|/dev/null)")
-_DIFF_PLUS_RE = re.compile(r"^\+\+\+ (b/|/dev/null)")
-_HUNK_RE = re.compile(r"^@@ .* @@")
+Rules:
+- old_str must be an EXACT, verbatim substring of the source you were shown -- copy it
+  character-for-character, including original whitespace/indentation. The source you were
+  shown has no line numbers or annotations; don't invent any in old_str either.
+- old_str must be specific enough to appear exactly once in the file -- include a line or two
+  of surrounding context if the target line alone isn't unique.
+- new_str is the replacement text for that exact span. Nothing else -- no line numbers, no
+  diff syntax, no @@ hunks.
+- You may include more than one edit if the fix genuinely requires it, but keep the change as
+  small as possible while actually resolving the finding -- don't rewrite unrelated code."""
 
-
-def _extract_diff(text: str) -> str:
-    """Some models (Groq's Llama in particular) wrap the diff in prose, or
-    emit more than one candidate diff in one response. Salvage every
-    well-formed unified-diff fragment (--- a/... / +++ b/... / @@ hunk @@ /
-    body lines) and concatenate them, discarding surrounding prose -- git
-    apply is happy with multiple concatenated file patches."""
-    lines = text.splitlines()
-    out = []
-    i, n = 0, len(lines)
-    while i < n:
-        if _DIFF_HEADER_RE.match(lines[i]) and i + 1 < n and _DIFF_PLUS_RE.match(lines[i + 1]):
-            out.extend(lines[i:i + 2])
-            i += 2
-            while i < n and (_HUNK_RE.match(lines[i]) or lines[i].startswith((" ", "+", "-", "\\"))):
-                out.append(lines[i])
-                i += 1
-        else:
-            i += 1
-    return "\n".join(out)
+MAX_FIX_ATTEMPTS = 3  # retries let the model self-correct a bad/non-matching edit instead of giving up
 
 
-def propose_fix(finding: Finding, snippet: str) -> Dict:
-    """Returns {"finding_id": ..., "diff": ...}. Requires an LLM key
-    (GROQ_API_KEY/LLM_API_KEY); raises a clear error otherwise (there's no
-    meaningful offline fallback for diff generation -- unlike scoring,
+class EditNotFoundError(Exception):
+    """A structured edit's old_str didn't match the file exactly once. Retryable --
+    the caller feeds this back to the model rather than guessing what was meant."""
+
+
+def _apply_edits(original_content: str, edits: List[Dict]) -> str:
+    """Applies each {old_str, new_str} edit in order against the evolving
+    content (so a later edit can target text a prior edit introduced).
+    Raises EditNotFoundError -- never silently guesses -- if old_str isn't
+    found exactly once at the point it's applied."""
+    current = original_content
+    for edit in edits:
+        old_str = edit["old_str"]
+        new_str = edit["new_str"]
+        count = current.count(old_str)
+        if count != 1:
+            raise EditNotFoundError(
+                f"old_str matched {count} time(s) in the file (need exactly 1): {old_str!r}"
+            )
+        current = current.replace(old_str, new_str, 1)
+    return current
+
+
+def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
+    """Returns {"finding_id": ..., "diff": ...} (empty diff if the model
+    never produced a valid edit within MAX_FIX_ATTEMPTS). Requires an LLM
+    key (GROQ_API_KEY/LLM_API_KEY); raises a clear error otherwise (there's
+    no meaningful offline fallback for diff generation -- unlike scoring,
     this isn't something a cheap heuristic can approximate)."""
     if not llm_client.have_key():
         raise RuntimeError(
@@ -64,10 +93,14 @@ def propose_fix(finding: Finding, snippet: str) -> Dict:
             "LLM. Scoring and eval work offline; this step doesn't."
         )
 
+    full_path = os.path.join(repo_root, finding.file)
+    with open(full_path, encoding="utf-8") as f:
+        original_content = f.read()
+
     user_msg = (
         f"Finding: {finding.to_dict()}\n\n"
         f"Current source (file: {finding.file}):\n{snippet}\n\n"
-        f"Produce a unified diff fixing this finding."
+        f"Produce the structured edit(s) fixing this finding."
     )
 
     messages = [
@@ -85,16 +118,35 @@ def propose_fix(finding: Finding, snippet: str) -> Dict:
             messages=messages,
         )
         raw = (resp.choices[0].message.content or "").strip()
-        raw = raw.removeprefix("```diff").removeprefix("```").removesuffix("```").strip()
-        extracted = _extract_diff(raw)
-        diff_text = extracted or raw
-        if extracted:
-            break
-        # Ask the same model to retry rather than falling back to anything non-LLM.
-        messages.append({"role": "assistant", "content": raw})
-        messages.append({"role": "user", "content":
-            "That wasn't a clean unified diff. Reply again with ONLY the diff -- no "
-            "explanation, no prose, nothing before `--- a/` or after the last hunk."})
+        raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+
+        try:
+            parsed = json.loads(raw)
+            edits = parsed["edits"]
+            if not edits:
+                raise ValueError("empty \"edits\" list")
+            patched_content = _apply_edits(original_content, edits)
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError, EditNotFoundError) as e:
+            # Retryable: ask the same model to correct itself rather than falling back
+            # to anything non-LLM, or guessing what edit it meant.
+            messages.append({"role": "assistant", "content": raw})
+            messages.append({"role": "user", "content":
+                f"That didn't work: {e}. Reply again with ONLY the JSON "
+                '{"edits": [{"old_str": "...", "new_str": "..."}]} -- old_str must be '
+                "copied EXACTLY from the source shown above, with no line numbers."})
+            continue
+
+        original_lines = original_content.splitlines(keepends=True)
+        patched_lines = patched_content.splitlines(keepends=True)
+        # git's diff format is always forward-slash, even on Windows -- finding.file
+        # is a native os.path (backslash on Windows), so it must be normalised here
+        # or `git apply` rejects the header outright ("error: invalid path 'src\\x.py'").
+        posix_file = finding.file.replace("\\", "/")
+        diff_text = "".join(difflib.unified_diff(
+            original_lines, patched_lines,
+            fromfile=f"a/{posix_file}", tofile=f"b/{posix_file}",
+        ))
+        break
 
     return {"finding_id": finding.id, "diff": diff_text}
 

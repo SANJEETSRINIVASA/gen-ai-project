@@ -45,14 +45,22 @@ def read_finding(findings_path: str, finding_id: str) -> Dict:
 # Tool 2: read_file_snippet
 # ---------------------------------------------------------------------
 def read_file_snippet(repo_root: str, rel_path: str, line_start: int, line_end: int,
-                       context: int = 3) -> str:
+                       context: int = 3, numbered: bool = True) -> str:
+    """numbered=True (the tool's default, used for the model's own
+    read_file_snippet calls) prefixes each line with its line number for
+    human/agent-reading display. propose_fix() below deliberately passes
+    numbered=False -- the diff-generation prompt must show clean source,
+    or the model echoes the "NNN| " prefixes into its diff output, which
+    git apply then rejects."""
     full = _safe_path(repo_root, rel_path)
     with open(full, encoding="utf-8") as f:
         lines = f.readlines()
     start = max(0, line_start - 1 - context)
     end = min(len(lines), line_end + context)
-    numbered = [f"{i + 1:>5}| {lines[i]}" for i in range(start, end)]
-    return "".join(numbered)
+    if not numbered:
+        return "".join(lines[start:end])
+    prefixed = [f"{i + 1:>5}| {lines[i]}" for i in range(start, end)]
+    return "".join(prefixed)
 
 
 # ---------------------------------------------------------------------
@@ -97,8 +105,9 @@ def propose_fix(repo_root: str, findings_path: str, finding_id: str) -> Dict:
     from agent import fixgen  # local import: avoids mcp_server <-> agent import cycle at module load
     finding_dict = read_finding(findings_path, finding_id)
     finding = Finding.from_dict(finding_dict)
-    snippet = read_file_snippet(repo_root, finding.file, finding.line_start, finding.line_end)
-    return fixgen.propose_fix(finding, snippet)
+    snippet = read_file_snippet(repo_root, finding.file, finding.line_start, finding.line_end,
+                                 numbered=False)
+    return fixgen.propose_fix(finding, snippet, repo_root)
 
 
 # ---------------------------------------------------------------------

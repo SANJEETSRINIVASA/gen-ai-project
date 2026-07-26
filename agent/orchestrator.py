@@ -43,7 +43,7 @@ from agent import roadmap as roadmap_mod
 from mcp_server import tools as mcp_tools
 
 MAX_TOOL_TURNS = 8
-MAX_API_RETRIES = 2  # Groq/Llama occasionally emits a malformed tool call; resample before giving up
+MAX_TOOL_RETRIES = 3  # Groq/Llama occasionally emits a malformed tool call; resample before giving up
 
 AGENT_SYSTEM_PROMPT = """You are an autonomous refactoring agent. You've been given one technical-debt
 finding to resolve. You have tools to inspect the finding, read the surrounding code, retrieve coding
@@ -108,7 +108,7 @@ def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
     turn_start = time.monotonic()
     for _ in range(MAX_TOOL_TURNS):
         resp, last_err = None, None
-        for _attempt in range(MAX_API_RETRIES):
+        for _attempt in range(MAX_TOOL_RETRIES):
             try:
                 resp = llm_client.create_chat_completion(
                     model=llm_client.ORCH_MODEL,
@@ -240,7 +240,7 @@ async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, 
     turn_start = time.monotonic()
     for _ in range(MAX_TOOL_TURNS):
         resp, last_err = None, None
-        for _attempt in range(MAX_API_RETRIES):
+        for _attempt in range(MAX_TOOL_RETRIES):
             try:
                 resp = await asyncio.to_thread(
                     llm_client.create_chat_completion,
