@@ -5,7 +5,7 @@ main.py -- Code Debt Collector CLI
     python main.py scan  [--repo PATH] [-o findings.json] [--quiet]
     python main.py score [--repo PATH] [-i findings.json] [-o scored.json] [--no-rag]
     python main.py run   [--repo PATH] [-o roadmap.md] [--top-n 10] [--no-fixes]
-                         [--transport {in-process,mcp}]
+                         [--transport {in-process,mcp}] [--strategy {single,multi}]
     python main.py eval  [--repo PATH]   (defaults to eval/sample_repo, no API key needed)
 """
 from __future__ import annotations
@@ -89,7 +89,8 @@ def cmd_score(args):
 
 def cmd_run(args):
     md = orchestrator.run(args.repo, out_path=args.output, top_n=args.top_n,
-                           attempt_fixes=not args.no_fixes, transport=args.transport)
+                           attempt_fixes=not args.no_fixes, transport=args.transport,
+                           strategy=args.strategy)
     print(f"Roadmap written -> {args.output} ({len(md.splitlines())} lines)")
 
 
@@ -123,6 +124,9 @@ def main():
     p_run.add_argument("--no-fixes", action="store_true", help="score + roadmap only, skip fix generation")
     p_run.add_argument("--transport", choices=["in-process", "mcp"], default="in-process",
                         help="tool-execution transport for the agent loop (default: in-process)")
+    p_run.add_argument("--strategy", choices=["single", "multi"], default="multi",
+                        help="multi (default) routes findings to specialist agents "
+                             "(Refactoring/Documentation); single uses one generalist agent")
     p_run.set_defaults(func=cmd_run)
 
     p_eval = sub.add_parser("eval", help="Precision/recall vs. planted debt (offline, no API key)")

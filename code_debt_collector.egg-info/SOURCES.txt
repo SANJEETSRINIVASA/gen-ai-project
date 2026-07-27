@@ -2,9 +2,12 @@ README.md
 pyproject.toml
 agent/__init__.py
 agent/fixgen.py
+agent/llm_client.py
 agent/orchestrator.py
+agent/reviewer.py
 agent/roadmap.py
 agent/scoring.py
+agent/specialists.py
 analyzers/__init__.py
 analyzers/base.py
 analyzers/churn.py
@@ -12,8 +15,12 @@ analyzers/complexity.py
 analyzers/dead_code.py
 analyzers/duplication.py
 analyzers/long_function.py
+analyzers/long_parameter_list.py
+analyzers/magic_numbers.py
+analyzers/missing_docstring.py
 analyzers/missing_tests.py
 analyzers/scan.py
+analyzers/unused_code.py
 code_debt_collector.egg-info/PKG-INFO
 code_debt_collector.egg-info/SOURCES.txt
 code_debt_collector.egg-info/dependency_links.txt

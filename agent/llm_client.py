@@ -24,7 +24,11 @@ import time
 from typing import Dict, List, Optional
 
 BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
-SCORING_MODEL = os.environ.get("LLM_SCORING_MODEL", "llama-3.1-8b-instant")
+# Scoring uses the 70B model rather than 8b-instant: on Groq's free tier it has a
+# larger per-minute token budget, so a scoring batch no longer trips the "request
+# too large for the TPM limit" 413 that forced the whole pass onto the heuristic.
+# Override with LLM_SCORING_MODEL to point at any other model/provider.
+SCORING_MODEL = os.environ.get("LLM_SCORING_MODEL", "llama-3.3-70b-versatile")
 FIX_MODEL = os.environ.get("LLM_FIX_MODEL", "llama-3.1-8b-instant")
 ORCH_MODEL = os.environ.get("LLM_ORCH_MODEL", "llama-3.1-8b-instant")
 

@@ -26,7 +26,7 @@ import shutil
 import subprocess
 from typing import List, Optional
 
-from analyzers.base import Finding
+from analyzers.base import Finding, IGNORE_DIRS
 
 _CODE_TO_TYPE = {
     "F401": "unused_import",
@@ -53,7 +53,14 @@ def analyze_repo(repo_root: str) -> List[Finding]:
     if not ruff_available():
         return []
 
-    cmd = ["ruff", "check", "--select", "F401,F841", "--output-format", "json", repo_root]
+    # Ruff walks repo_root itself, so it must be told to skip vendored/build dirs
+    # too -- otherwise it scans .venv and returns tens of thousands of findings from
+    # third-party code. --force-exclude makes the excludes apply even though
+    # repo_root is passed explicitly on the command line (without it, ruff ignores
+    # its exclude list for directly-named paths).
+    exclude = ",".join(sorted(IGNORE_DIRS))
+    cmd = ["ruff", "check", "--select", "F401,F841", "--output-format", "json",
+           "--exclude", exclude, "--force-exclude", repo_root]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
     except (subprocess.SubprocessError, OSError):

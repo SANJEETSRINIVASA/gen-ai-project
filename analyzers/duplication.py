@@ -16,7 +16,7 @@ import tempfile
 import os
 from typing import List
 
-from analyzers.base import Finding
+from analyzers.base import Finding, IGNORE_DIRS
 
 
 def jscpd_available() -> bool:
@@ -29,11 +29,20 @@ def analyze_repo(repo_root: str) -> List[Finding]:
 
     with tempfile.TemporaryDirectory() as tmp:
         report_path = os.path.join(tmp, "jscpd-report.json")
+        # jscpd walks repo_root itself, so exclude vendored/build dirs (the same
+        # set the Python walker skips) or it reports duplication inside .venv and
+        # node_modules. --ignore takes comma-separated globs.
+        ignore = ",".join(f"**/{d}/**" for d in sorted(IGNORE_DIRS))
         cmd = [
             "jscpd", repo_root,
             "--reporters", "json",
             "--output", tmp,
             "--silent",
+            "--ignore", ignore,
+            # Restrict to the code languages this analyzer claims to cover. Without
+            # this jscpd also flags prose duplication in README/ARCHITECTURE
+            # markdown, which isn't the code-debt this tool reports on.
+            "--format", "python,javascript,jsx,typescript,tsx",
             "--min-lines", "5",
             "--min-tokens", "50",
         ]

@@ -1,0 +1,1350 @@
+[
+  {
+    "type": "missing_docstring",
+    "file": "src/int_add.py",
+    "line_start": 11,
+    "line_end": 62,
+    "description": "Public function 'add_ints_with_overflow_check' has no docstring",
+    "symbol": "add_ints_with_overflow_check",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-98c73581c6",
+    "impact": 3,
+    "effort": 1,
+    "justification": "Moderate impact due to the function's size (line 11-62) and low fan-in of 1, but fixing is still trivial.",
+    "ratio": 3.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/float_add.py",
+    "line_start": 4,
+    "line_end": 5,
+    "description": "Public function 'add_floats' has no docstring",
+    "symbol": "add_floats",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-2650fedd5a",
+    "impact": 2,
+    "effort": 1,
+    "justification": "This finding has a low impact because it's a missing docstring, but it's still important for code readability. The effort to fix it is trivial, as it only requires adding a docstring to the 'add_floats' function.",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/float_add.py",
+    "line_start": 8,
+    "line_end": 72,
+    "description": "Public function 'add_floats_with_rounding' has no docstring",
+    "symbol": "add_floats_with_rounding",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-e32e468f3c",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Similar to the previous finding, this missing docstring has a low impact but requires a trivial effort to fix, as it only involves adding a docstring to the 'add_floats_with_rounding' function.",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/float_add.py",
+    "line_start": 75,
+    "line_end": 79,
+    "description": "Public function 'legacy_float_sum' has no docstring",
+    "symbol": "legacy_float_sum",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-0befd828c3",
+    "impact": 2,
+    "effort": 1,
+    "justification": "This finding also has a low impact due to being a missing docstring, with a trivial effort required to fix it by adding a docstring to the 'legacy_float_sum' function.",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/decimal_add.py",
+    "line_start": 5,
+    "line_end": 6,
+    "description": "Public function 'add_decimals' has no docstring",
+    "symbol": "add_decimals",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-4715d26543",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Missing docstring for function 'add_decimals' with fan-in of 1; should be easy to add a docstring to improve code readability",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/decimal_add.py",
+    "line_start": 9,
+    "line_end": 61,
+    "description": "Public function 'add_decimals_with_tax' has no docstring",
+    "symbol": "add_decimals_with_tax",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-0ba2ab970d",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Missing docstring for function 'add_decimals_with_tax' with fan-in of 1; should be easy to add a docstring to improve code readability",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/decimal_add.py",
+    "line_start": 19,
+    "line_end": 19,
+    "description": "Magic number 500 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 500
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-c0f229e2ae",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Magic number 500 with fan-in of 1; may require some thought to replace with a meaningful named constant",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/decimal_add.py",
+    "line_start": 21,
+    "line_end": 21,
+    "description": "Magic number 100 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 100
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-781422047b",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Magic number 100 with fan-in of 1; may require some thought to replace with a meaningful named constant",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/decimal_add.py",
+    "line_start": 60,
+    "line_end": 60,
+    "description": "Magic number 10 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 10
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-ae94366d7e",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Magic number 10 with fan-in of 1; may require some thought to replace with a meaningful named constant",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/int_add.py",
+    "line_start": 7,
+    "line_end": 8,
+    "description": "Public function 'add_ints' has no docstring",
+    "symbol": "add_ints",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-81f045bc62",
+    "impact": 2,
+    "effort": 1,
+    "justification": "Low impact due to low fan-in of 1, but fixing is trivial as it's just adding a docstring.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 3,
+    "line_end": 3,
+    "description": "Magic number 31 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 31
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-75531b3274",
+    "impact": 4,
+    "effort": 2,
+    "justification": "Moderate to high impact due to the magic number 31 being used inline, which can be error-prone, and fixing requires creating a named constant.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 4,
+    "line_end": 4,
+    "description": "Magic number 31 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 31
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-06665e4f8e",
+    "impact": 4,
+    "effort": 2,
+    "justification": "Moderate to high impact due to the magic number 31 being used inline again, which can be error-prone, and fixing requires creating a named constant.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 17,
+    "line_end": 17,
+    "description": "Magic number 127 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 127
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-c90b9f161a",
+    "impact": 4,
+    "effort": 2,
+    "justification": "Moderate to high impact due to the magic number 255 being used inline, which can be error-prone, and fixing requires creating a named constant.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 17,
+    "line_end": 17,
+    "description": "Magic number 255 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 255
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-c90b9f161a",
+    "impact": 4,
+    "effort": 2,
+    "justification": "Moderate to high impact due to the magic number 255 being used inline, which can be error-prone, and fixing requires creating a named constant.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 20,
+    "line_end": 20,
+    "description": "Magic number 32767 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 32767
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-f2c55e9c21",
+    "impact": 2,
+    "effort": 1,
+    "justification": "This magic number 65535 has a low impact as it's only used once and has a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 20,
+    "line_end": 20,
+    "description": "Magic number 65535 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 65535
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-f2c55e9c21",
+    "impact": 2,
+    "effort": 1,
+    "justification": "This magic number 65535 has a low impact as it's only used once and has a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 21,
+    "line_end": 21,
+    "description": "Magic number -32768 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": -32768
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-882d19e9d3",
+    "impact": 2,
+    "effort": 1,
+    "justification": "This magic number -32768 has a low impact as it's only used once and has a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/mixed_ops.py",
+    "line_start": 62,
+    "line_end": 63,
+    "description": "Public function 'unused_summary' has no docstring",
+    "symbol": "unused_summary",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-0dff2a3b19",
+    "impact": 2,
+    "effort": 1,
+    "justification": "impact 2 (baseline, no signals fired); effort 1 (mechanical type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "tests/test_float_add.py",
+    "line_start": 1,
+    "line_end": 1,
+    "description": "Module 'tests/test_float_add.py' has no docstring",
+    "symbol": null,
+    "metric": {
+      "kind": "module"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-dce7784bc2",
+    "impact": 2,
+    "effort": 1,
+    "justification": "impact 2 (baseline, no signals fired); effort 1 (mechanical type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "tests/test_float_add.py",
+    "line_start": 6,
+    "line_end": 11,
+    "description": "Public class 'TestFloatAdd' has no docstring",
+    "symbol": "TestFloatAdd",
+    "metric": {
+      "kind": "class"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-6964c486a8",
+    "impact": 2,
+    "effort": 1,
+    "justification": "impact 2 (baseline, no signals fired); effort 1 (mechanical type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "tests/test_float_add.py",
+    "line_start": 7,
+    "line_end": 8,
+    "description": "Public function 'test_add_floats' has no docstring",
+    "symbol": "test_add_floats",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-c0a15018b4",
+    "impact": 2,
+    "effort": 1,
+    "justification": "impact 2 (baseline, no signals fired); effort 1 (mechanical type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 2.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "tests/test_float_add.py",
+    "line_start": 10,
+    "line_end": 11,
+    "description": "Public function 'test_add_floats_negative' has no docstring",
+    "symbol": "test_add_floats_negative",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-babf3645d1",
+    "impact": 2,
+    "effort": 1,
+    "justification": "impact 2 (baseline, no signals fired); effort 1 (mechanical type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 2.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 21,
+    "line_end": 21,
+    "description": "Magic number 3 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 3
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-f92e96b5d2",
+    "impact": 3,
+    "effort": 2,
+    "justification": "The use of a magic number (3) in this function has a moderate impact, as it can make the code harder to understand. The effort to fix it is relatively low, as it only involves replacing the magic number with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 22,
+    "line_end": 22,
+    "description": "Magic number 3 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 3
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-69515a7de2",
+    "impact": 3,
+    "effort": 2,
+    "justification": "Similar to the previous finding, this magic number (3) has a moderate impact and requires a relatively low effort to fix by replacing it with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 28,
+    "line_end": 28,
+    "description": "Magic number 0.5 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 0.5
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-d06f0ba4d0",
+    "impact": 3,
+    "effort": 2,
+    "justification": "The use of a magic number (0.5) in this function has a moderate impact, as it can make the code harder to understand. The effort to fix it is relatively low, as it only involves replacing the magic number with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 36,
+    "line_end": 36,
+    "description": "Magic number 10 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 10
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-50eafc809c",
+    "impact": 3,
+    "effort": 2,
+    "justification": "This magic number (10) has a moderate impact, as it can make the code harder to understand. The effort to fix it is relatively low, as it only involves replacing the magic number with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 42,
+    "line_end": 42,
+    "description": "Magic number 500 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 500
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-06000b38ee",
+    "impact": 3,
+    "effort": 2,
+    "justification": "The use of a magic number (500) in this function has a moderate impact, as it can make the code harder to understand. The effort to fix it is relatively low, as it only involves replacing the magic number with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 43,
+    "line_end": 43,
+    "description": "Magic number 0.95 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 0.95
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-f8ab34ec89",
+    "impact": 3,
+    "effort": 2,
+    "justification": "This magic number (0.95) has a moderate impact, as it can make the code harder to understand. The effort to fix it is relatively low, as it only involves replacing the magic number with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 44,
+    "line_end": 44,
+    "description": "Magic number 100 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 100
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-c227eab3ef",
+    "impact": 3,
+    "effort": 2,
+    "justification": "The use of a magic number (100) in this function has a moderate impact, as it can make the code harder to understand. The effort to fix it is relatively low, as it only involves replacing the magic number with a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 16,
+    "line_end": 16,
+    "description": "Magic number 8 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 8
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-42cbc6d67e",
+    "impact": 3,
+    "effort": 2,
+    "justification": "Moderate impact due to the magic number 8 being used inline, which can be confusing, and fixing requires creating a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 18,
+    "line_end": 18,
+    "description": "Magic number -128 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": -128
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-82cccd8e70",
+    "impact": 3,
+    "effort": 2,
+    "justification": "Moderate impact due to the magic number -128 being used inline, which can be confusing, and fixing requires creating a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 19,
+    "line_end": 19,
+    "description": "Magic number 16 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 16
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-da8fb46ddc",
+    "impact": 3,
+    "effort": 2,
+    "justification": "Moderate impact due to the magic number 16 being used inline, which can be confusing, and fixing requires creating a named constant.",
+    "ratio": 1.5
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/mixed_ops.py",
+    "line_start": 8,
+    "line_end": 59,
+    "description": "Public function 'process_transaction' has no docstring",
+    "symbol": "process_transaction",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-e46ee8adf7",
+    "impact": 3,
+    "effort": 2,
+    "justification": "This missing docstring has a moderate impact as it's for a public function 'process_transaction', affecting readability and usability, and it requires adding a docstring to fix.",
+    "ratio": 1.5
+  },
+  {
+    "type": "long_function",
+    "file": "src/float_add.py",
+    "line_start": 8,
+    "line_end": 72,
+    "description": "'add_floats_with_rounding' is 65 lines long (threshold 50)",
+    "symbol": "add_floats_with_rounding",
+    "metric": {
+      "lines": 65,
+      "threshold": 50
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_function-ccf1930d37",
+    "impact": 3,
+    "effort": 2,
+    "justification": "impact 3 (fan-in 2 \u2265 2); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.5
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/float_add.py",
+    "line_start": 8,
+    "line_end": 72,
+    "description": "Test file exists but does not appear to reference 'add_floats_with_rounding'",
+    "symbol": "add_floats_with_rounding",
+    "metric": {
+      "has_test_file": true
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-663852dba3",
+    "impact": 3,
+    "effort": 2,
+    "justification": "impact 3 (fan-in 2 \u2265 2); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.5
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/float_add.py",
+    "line_start": 75,
+    "line_end": 79,
+    "description": "Test file exists but does not appear to reference 'legacy_float_sum'",
+    "symbol": "legacy_float_sum",
+    "metric": {
+      "has_test_file": true
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-11bd493677",
+    "impact": 3,
+    "effort": 2,
+    "justification": "impact 3 (fan-in 2 \u2265 2); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.5
+  },
+  {
+    "type": "long_parameter_list",
+    "file": "src/float_add.py",
+    "line_start": 8,
+    "line_end": 72,
+    "description": "Function 'add_floats_with_rounding' has 12 parameters (max 5)",
+    "symbol": "add_floats_with_rounding",
+    "metric": {
+      "param_count": 12,
+      "threshold": 5
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_parameter_list-ad5d492c96",
+    "impact": 3,
+    "effort": 2,
+    "justification": "impact 3 (fan-in 2 \u2265 2); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.5
+  },
+  {
+    "type": "dead_code",
+    "file": "src/float_add.py",
+    "line_start": 75,
+    "line_end": 79,
+    "description": "'legacy_float_sum' is defined but never referenced elsewhere in the repo",
+    "symbol": "legacy_float_sum",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-0b889d09e7",
+    "impact": 3,
+    "effort": 2,
+    "justification": "impact 3 (fan-in 2 \u2265 2); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.5
+  },
+  {
+    "type": "high_complexity",
+    "file": "src/float_add.py",
+    "line_start": 8,
+    "line_end": 72,
+    "description": "'add_floats_with_rounding' has cyclomatic complexity 29 (threshold 10) [ast]",
+    "symbol": "add_floats_with_rounding",
+    "metric": {
+      "complexity": 29,
+      "threshold": 10,
+      "source": "ast"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-dde4d0b95d",
+    "impact": 4,
+    "effort": 3,
+    "justification": "impact 4 (fan-in 2 \u2265 2; complexity 29 > 20); effort 3 (high_complexity type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.33
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 45,
+    "line_end": 45,
+    "description": "Magic number 0.98 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 0.98
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-fdb39819c0",
+    "impact": 1,
+    "effort": 1,
+    "justification": "Low impact magic number 0.98 with fan-in of 2; trivial to replace with a named constant",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 50,
+    "line_end": 50,
+    "description": "Magic number 0.99 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 0.99
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-ecc8ed0ae3",
+    "impact": 1,
+    "effort": 1,
+    "justification": "Low impact magic number 0.99 with fan-in of 2; trivial to replace with a named constant",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 61,
+    "line_end": 61,
+    "description": "Magic number 0.01 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 0.01
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-335afaf935",
+    "impact": 1,
+    "effort": 1,
+    "justification": "Low impact magic number 0.01 with fan-in of 2; trivial to replace with a named constant",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/float_add.py",
+    "line_start": 63,
+    "line_end": 63,
+    "description": "Magic number 0.02 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 0.02
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-23b1c57ed1",
+    "impact": 1,
+    "effort": 1,
+    "justification": "Low impact magic number 0.02 with fan-in of 2; trivial to replace with a named constant",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/decimal_add.py",
+    "line_start": 64,
+    "line_end": 65,
+    "description": "Public function 'unused_decimal_helper' has no docstring",
+    "symbol": "unused_decimal_helper",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-6f818af7c4",
+    "impact": 1,
+    "effort": 1,
+    "justification": "Missing docstring for unused function 'unused_decimal_helper' with fan-in of 1; low priority but should be easy to add a docstring",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_docstring",
+    "file": "src/int_add.py",
+    "line_start": 65,
+    "line_end": 66,
+    "description": "Public function 'dead_int_formatter' has no docstring",
+    "symbol": "dead_int_formatter",
+    "metric": {
+      "kind": "function"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_docstring-307f98de91",
+    "impact": 1,
+    "effort": 1,
+    "justification": "Low impact due to the function being potentially dead code (named 'dead_int_formatter') and low fan-in of 1.",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 22,
+    "line_end": 22,
+    "description": "Magic number 32 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 32
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-2ddb0687e4",
+    "impact": 1,
+    "effort": 1,
+    "justification": "This magic number 32 has a low impact as it's a small value and is only used once, with a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 23,
+    "line_end": 23,
+    "description": "Magic number 32 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 32
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-c5673227fe",
+    "impact": 1,
+    "effort": 1,
+    "justification": "This magic number 32 has a low impact as it's a small value and is only used once, with a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 25,
+    "line_end": 25,
+    "description": "Magic number 64 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 64
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-f47472618a",
+    "impact": 1,
+    "effort": 1,
+    "justification": "This magic number 64 has a low impact as it's a small value and is only used once, with a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 26,
+    "line_end": 26,
+    "description": "Magic number 63 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 63
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-e65651f63d",
+    "impact": 1,
+    "effort": 1,
+    "justification": "This magic number 64 has a low impact as it's a small value and is only used once, with a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 26,
+    "line_end": 26,
+    "description": "Magic number 64 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 64
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-e65651f63d",
+    "impact": 1,
+    "effort": 1,
+    "justification": "This magic number 64 has a low impact as it's a small value and is only used once, with a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 1.0
+  },
+  {
+    "type": "magic_number",
+    "file": "src/int_add.py",
+    "line_start": 27,
+    "line_end": 27,
+    "description": "Magic number 63 used inline; consider a named constant",
+    "symbol": null,
+    "metric": {
+      "value": 63
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "magic_number-ef660a21b8",
+    "impact": 1,
+    "effort": 1,
+    "justification": "This magic number 63 has a low impact as it's a small value and is only used once, with a fan-in of 1, and it's a trivial rename to fix.",
+    "ratio": 1.0
+  },
+  {
+    "type": "high_complexity",
+    "file": "src/decimal_add.py",
+    "line_start": 9,
+    "line_end": 61,
+    "description": "'add_decimals_with_tax' has cyclomatic complexity 23 (threshold 10) [ast]",
+    "symbol": "add_decimals_with_tax",
+    "metric": {
+      "complexity": 23,
+      "threshold": 10,
+      "source": "ast"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-4e35c7b7a0",
+    "impact": 3,
+    "effort": 3,
+    "justification": "impact 3 (complexity 23 > 20); effort 3 (high_complexity type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "long_function",
+    "file": "src/decimal_add.py",
+    "line_start": 9,
+    "line_end": 61,
+    "description": "'add_decimals_with_tax' is 53 lines long (threshold 50)",
+    "symbol": "add_decimals_with_tax",
+    "metric": {
+      "lines": 53,
+      "threshold": 50
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_function-abc835e20d",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/decimal_add.py",
+    "line_start": 5,
+    "line_end": 6,
+    "description": "No test file found referencing 'add_decimals'",
+    "symbol": "add_decimals",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-bda3205ebf",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/decimal_add.py",
+    "line_start": 9,
+    "line_end": 61,
+    "description": "No test file found referencing 'add_decimals_with_tax'",
+    "symbol": "add_decimals_with_tax",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-b9a28f7a9f",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/decimal_add.py",
+    "line_start": 64,
+    "line_end": 65,
+    "description": "No test file found referencing 'unused_decimal_helper'",
+    "symbol": "unused_decimal_helper",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-c2bfb19cee",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "long_parameter_list",
+    "file": "src/decimal_add.py",
+    "line_start": 9,
+    "line_end": 61,
+    "description": "Function 'add_decimals_with_tax' has 12 parameters (max 5)",
+    "symbol": "add_decimals_with_tax",
+    "metric": {
+      "param_count": 12,
+      "threshold": 5
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_parameter_list-5880c26628",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "long_function",
+    "file": "src/int_add.py",
+    "line_start": 11,
+    "line_end": 62,
+    "description": "'add_ints_with_overflow_check' is 52 lines long (threshold 50)",
+    "symbol": "add_ints_with_overflow_check",
+    "metric": {
+      "lines": 52,
+      "threshold": 50
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_function-f328f0886f",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/int_add.py",
+    "line_start": 7,
+    "line_end": 8,
+    "description": "No test file found referencing 'add_ints'",
+    "symbol": "add_ints",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-f1d16f6ea3",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/int_add.py",
+    "line_start": 11,
+    "line_end": 62,
+    "description": "No test file found referencing 'add_ints_with_overflow_check'",
+    "symbol": "add_ints_with_overflow_check",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-1b074caf2c",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/int_add.py",
+    "line_start": 65,
+    "line_end": 66,
+    "description": "No test file found referencing 'dead_int_formatter'",
+    "symbol": "dead_int_formatter",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-609bd79bed",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "long_parameter_list",
+    "file": "src/int_add.py",
+    "line_start": 11,
+    "line_end": 62,
+    "description": "Function 'add_ints_with_overflow_check' has 9 parameters (max 5)",
+    "symbol": "add_ints_with_overflow_check",
+    "metric": {
+      "param_count": 9,
+      "threshold": 5
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_parameter_list-b6eb8285c7",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "long_function",
+    "file": "src/mixed_ops.py",
+    "line_start": 8,
+    "line_end": 59,
+    "description": "'process_transaction' is 52 lines long (threshold 50)",
+    "symbol": "process_transaction",
+    "metric": {
+      "lines": 52,
+      "threshold": 50
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_function-9d572d05e1",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "long_parameter_list",
+    "file": "src/mixed_ops.py",
+    "line_start": 8,
+    "line_end": 59,
+    "description": "Function 'process_transaction' has 8 parameters (max 5)",
+    "symbol": "process_transaction",
+    "metric": {
+      "param_count": 8,
+      "threshold": 5
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "long_parameter_list-467e1f6596",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "dead_code",
+    "file": "src/decimal_add.py",
+    "line_start": 5,
+    "line_end": 6,
+    "description": "'add_decimals' is defined but never referenced elsewhere in the repo",
+    "symbol": "add_decimals",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-799da92125",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "dead_code",
+    "file": "src/decimal_add.py",
+    "line_start": 64,
+    "line_end": 65,
+    "description": "'unused_decimal_helper' is defined but never referenced elsewhere in the repo",
+    "symbol": "unused_decimal_helper",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-357e2cb80f",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "dead_code",
+    "file": "src/int_add.py",
+    "line_start": 7,
+    "line_end": 8,
+    "description": "'add_ints' is defined but never referenced elsewhere in the repo",
+    "symbol": "add_ints",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-ded9ac6cbd",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "dead_code",
+    "file": "src/int_add.py",
+    "line_start": 65,
+    "line_end": 66,
+    "description": "'dead_int_formatter' is defined but never referenced elsewhere in the repo",
+    "symbol": "dead_int_formatter",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-9eef094bc1",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "dead_code",
+    "file": "src/mixed_ops.py",
+    "line_start": 8,
+    "line_end": 59,
+    "description": "'process_transaction' is defined but never referenced elsewhere in the repo",
+    "symbol": "process_transaction",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-30704f8c4b",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "dead_code",
+    "file": "src/mixed_ops.py",
+    "line_start": 62,
+    "line_end": 63,
+    "description": "'unused_summary' is defined but never referenced elsewhere in the repo",
+    "symbol": "unused_summary",
+    "metric": {
+      "references": 0
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "dead_code-764ff2a6db",
+    "impact": 2,
+    "effort": 2,
+    "justification": "impact 2 (baseline, no signals fired); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 1.0
+  },
+  {
+    "type": "high_complexity",
+    "file": "src/int_add.py",
+    "line_start": 11,
+    "line_end": 62,
+    "description": "'add_ints_with_overflow_check' has cyclomatic complexity 17 (threshold 10) [ast]",
+    "symbol": "add_ints_with_overflow_check",
+    "metric": {
+      "complexity": 17,
+      "threshold": 10,
+      "source": "ast"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-515a83c73d",
+    "impact": 2,
+    "effort": 3,
+    "justification": "impact 2 (baseline, no signals fired); effort 3 (high_complexity type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 0.67
+  },
+  {
+    "type": "high_complexity",
+    "file": "src/mixed_ops.py",
+    "line_start": 8,
+    "line_end": 59,
+    "description": "'process_transaction' has cyclomatic complexity 12 (threshold 10) [ast]",
+    "symbol": "process_transaction",
+    "metric": {
+      "complexity": 12,
+      "threshold": 10,
+      "source": "ast"
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "high_complexity-5149a28dc6",
+    "impact": 2,
+    "effort": 3,
+    "justification": "impact 2 (baseline, no signals fired); effort 3 (high_complexity type) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 0.67
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/mixed_ops.py",
+    "line_start": 8,
+    "line_end": 59,
+    "description": "No test file found referencing 'process_transaction'",
+    "symbol": "process_transaction",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-d458ad9bca",
+    "impact": 1,
+    "effort": 2,
+    "justification": "impact 1 (missing_tests with 0 fan-in, likely a false positive); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 0.5
+  },
+  {
+    "type": "missing_tests",
+    "file": "src/mixed_ops.py",
+    "line_start": 62,
+    "line_end": 63,
+    "description": "No test file found referencing 'unused_summary'",
+    "symbol": "unused_summary",
+    "metric": {
+      "has_test_file": false
+    },
+    "evidence": null,
+    "severity": null,
+    "id": "missing_tests-d1b3ae80fa",
+    "impact": 1,
+    "effort": 2,
+    "justification": "impact 1 (missing_tests with 0 fan-in, likely a false positive); effort 2 (baseline, no signals fired) [heuristic score: outside the top 40 LLM-rescoring pool]",
+    "ratio": 0.5
+  }
+]

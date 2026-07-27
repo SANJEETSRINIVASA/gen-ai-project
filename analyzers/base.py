@@ -13,6 +13,19 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional, Dict, Any, List
 
 
+# Directories no analyzer should ever descend into -- vendored deps, VCS
+# metadata, build artifacts, caches. Shared here (rather than in scan.py) so the
+# analyzers that shell out to external tools walking the tree themselves (ruff in
+# unused_code.py, jscpd in duplication.py) can exclude the SAME set the Python
+# walker does. Without this, ruff happily scans .venv and returns tens of
+# thousands of findings from third-party library code.
+# ".code_debt" is this tool's OWN output directory (findings.json etc.) -- scanning
+# it makes jscpd "find duplication" inside our own results. The Python walker skips
+# it for free (it's dot-prefixed) but the external tools need it named explicitly.
+IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist",
+               "build", ".mypy_cache", ".code_debt"}
+
+
 FINDING_TYPES = (
     "long_function",
     "high_complexity",

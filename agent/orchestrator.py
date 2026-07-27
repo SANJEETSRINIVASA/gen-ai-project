@@ -42,7 +42,10 @@ from agent import llm_client
 from agent import roadmap as roadmap_mod
 from mcp_server import tools as mcp_tools
 
-MAX_TOOL_TURNS = 8
+# was 8; a good fix (inspect -> propose_fix -> run_tests -> summary) rarely needs more, so the extra
+# turns mostly burned LLM calls on findings the model had already given up on. Override per-run with
+# the MAX_TOOL_TURNS env var.
+MAX_TOOL_TURNS = int(os.environ.get("MAX_TOOL_TURNS", "5"))
 MAX_TOOL_RETRIES = 3  # Groq/Llama occasionally emits a malformed tool call; resample before giving up
 
 AGENT_SYSTEM_PROMPT = """You are an autonomous refactoring agent. You've been given one technical-debt
@@ -86,7 +89,8 @@ def _record_fix_result(last_fix_result: Dict, name: str, result) -> None:
 
 
 def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
-                     latencies: Optional[Dict[str, List[float]]] = None) -> Dict:
+                     latencies: Optional[Dict[str, List[float]]] = None,
+                     system_prompt: str = AGENT_SYSTEM_PROMPT) -> Dict:
     """Drives one finding through the agent loop (in-process transport).
     Returns a fix-result dict suitable for agent/roadmap.py, e.g.
     {"applied": True, "tests_passed": True, "diff": "..."}.
@@ -96,13 +100,18 @@ def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
 
     `latencies`, if given, accumulates wall-clock seconds per tool name plus
     a "_resolve_finding_total" key -- passed in by run() so timings share
-    one dict across every finding in a run (see Task 1e instrumentation)."""
+    one dict across every finding in a run (see Task 1e instrumentation).
+
+    `system_prompt` selects the agent persona: the default generalist prompt
+    (strategy="single") or a specialist's role prompt (strategy="multi", see
+    agent/specialists.py). The tool loop itself is identical either way -- only
+    the model's framing of what a good fix is changes."""
     if latencies is None:
         latencies = {}
     tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
 
     messages = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
     ]
     last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None, "error": None}
@@ -178,6 +187,56 @@ def _resolve_in_process(repo_root: str, findings_path: str, scored: List[ScoredF
     return fixes, latencies
 
 
+def _resolve_multi_agent(repo_root: str, findings_path: str, scored: List[ScoredFinding],
+                          top_n: int) -> "tuple[Dict[str, Dict], Dict[str, List[float]]]":
+    """Multi-agent coordinator (in-process transport). Routes each finding to
+    the specialist that owns its type (agent/specialists.py) and drives it
+    through the shared resolve_finding engine under that specialist's role
+    prompt. Tags every result with which agent handled it and why it was
+    routed there, so the roadmap can explain the decision -- the same shape as
+    _resolve_in_process otherwise, including the shared latencies dict and the
+    RateLimitExhausted hard-stop. After each specialist finishes, the
+    independent ReviewerAgent (agent/reviewer.py) judges the proposed fix and
+    its verdict is attached to the result."""
+    from agent import specialists, reviewer
+
+    fixes: Dict[str, Dict] = {}
+    latencies: Dict[str, List[float]] = {}
+    for sf in scored[:top_n]:
+        spec, reason = specialists.route(sf.finding.type)
+        try:
+            result = resolve_finding(repo_root, findings_path, sf, latencies,
+                                     system_prompt=spec.system_prompt)
+        except llm_client.RateLimitExhausted as e:
+            # every remaining finding would fail identically -- stop burning requests
+            fixes[sf.finding.id] = {
+                "applied": False, "tests_passed": None, "diff": None,
+                "agent": spec.name, "routing_reason": reason,
+                "error": f"rate limit exhausted, stopping further fix attempts: {e}",
+            }
+            break
+        except Exception as e:  # noqa: BLE001 -- one finding's agent loop failing
+            # shouldn't lose the roadmap for every other finding
+            fixes[sf.finding.id] = {
+                "applied": False, "tests_passed": None, "diff": None,
+                "agent": spec.name, "routing_reason": reason, "error": str(e),
+            }
+            continue
+        result["agent"] = spec.name
+        result["routing_reason"] = reason
+        try:
+            verdict = reviewer.review(sf.finding, result)
+            if verdict:
+                result["review"] = verdict
+        except llm_client.RateLimitExhausted as e:
+            result["review"] = {"verdict": "skipped",
+                                "rationale": f"rate limit exhausted before review: {e}"}
+            fixes[sf.finding.id] = result
+            break
+        fixes[sf.finding.id] = result
+    return fixes, latencies
+
+
 # ---------------------------------------------------------------------
 # MCP stdio transport (Task 1: python main.py run --transport mcp)
 # ---------------------------------------------------------------------
@@ -226,15 +285,20 @@ async def _call_tool_mcp(session, name: str, tool_input: Dict, latencies: Dict[s
     return _normalize_mcp_content(result)
 
 
-async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, List[float]]) -> Dict:
+async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, List[float]],
+                                system_prompt: str = AGENT_SYSTEM_PROMPT) -> Dict:
     """Same control loop as resolve_finding(), but every tool call crosses
     the MCP stdio boundary via `session` instead of an in-process dispatch.
     The Groq call is still a blocking HTTP request, so it's run in a thread
-    (asyncio.to_thread) rather than stalling the event loop."""
+    (asyncio.to_thread) rather than stalling the event loop.
+
+    `system_prompt` selects the generalist or a specialist persona, exactly as
+    in the in-process resolve_finding() -- multi-agent routing works over the
+    real MCP transport too."""
     tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
 
     messages = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
     ]
     last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None, "error": None}
@@ -290,14 +354,20 @@ async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, 
 
 
 async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
-                            top_n: int) -> "tuple[Dict[str, Dict], Dict[str, List[float]]]":
+                            top_n: int, strategy: str = "multi",
+                            ) -> "tuple[Dict[str, Dict], Dict[str, List[float]]]":
     """Spawns `python -m mcp_server.server --repo-root <repo>` and resolves
     top_n findings over a single MCP stdio session. Session setup (spawn,
     initialize, tool-schema sanity check) is *not* caught here -- a failure
     there is meant to propagate so the caller can fall the whole run back
     to in-process. Failures resolving an individual finding once the
-    session is up ARE caught per-finding, same as _resolve_in_process."""
+    session is up ARE caught per-finding, same as _resolve_in_process.
+
+    `strategy`: "multi" routes each finding to its specialist (agent/
+    specialists.py) and tags the result with the handling agent; "single"
+    uses the generalist prompt for every finding."""
     from mcp import ClientSession, StdioServerParameters
+    from agent import specialists, reviewer
     from mcp.client.stdio import stdio_client
 
     server_params = StdioServerParameters(
@@ -324,18 +394,39 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
                 raise RuntimeError(f"MCP server tool mismatch: expected {sorted(expected)}, got {sorted(got)}")
 
             for sf in scored[:top_n]:
+                if strategy == "multi":
+                    spec, reason = specialists.route(sf.finding.type)
+                    prompt, agent_name = spec.system_prompt, spec.name
+                else:
+                    prompt, agent_name, reason = AGENT_SYSTEM_PROMPT, None, None
                 try:
-                    fixes[sf.finding.id] = await _resolve_finding_mcp(session, sf, latencies)
+                    result = await _resolve_finding_mcp(session, sf, latencies, system_prompt=prompt)
                 except llm_client.RateLimitExhausted as e:
                     fixes[sf.finding.id] = {
                         "applied": False, "tests_passed": None, "diff": None,
+                        "agent": agent_name, "routing_reason": reason,
                         "error": f"rate limit exhausted, stopping further fix attempts: {e}",
                     }
                     break
                 except Exception as e:  # noqa: BLE001 -- one finding's agent loop failing
                     fixes[sf.finding.id] = {
-                        "applied": False, "tests_passed": None, "diff": None, "error": str(e),
+                        "applied": False, "tests_passed": None, "diff": None,
+                        "agent": agent_name, "routing_reason": reason, "error": str(e),
                     }
+                    continue
+                if agent_name:
+                    result["agent"] = agent_name
+                    result["routing_reason"] = reason
+                    try:
+                        verdict = await asyncio.to_thread(reviewer.review, sf.finding, result)
+                        if verdict:
+                            result["review"] = verdict
+                    except llm_client.RateLimitExhausted as e:
+                        result["review"] = {"verdict": "skipped",
+                                            "rationale": f"rate limit exhausted before review: {e}"}
+                        fixes[sf.finding.id] = result
+                        break
+                fixes[sf.finding.id] = result
 
     return fixes, latencies
 
@@ -353,25 +444,34 @@ def _print_latency_summary(transport: str, latencies: Dict[str, List[float]]) ->
 
 
 def _resolve_top_findings(repo_root: str, findings_path: str, scored: List[ScoredFinding],
-                           top_n: int, transport: str) -> Dict[str, Dict]:
+                           top_n: int, transport: str, strategy: str = "multi") -> Dict[str, Dict]:
     """Drives fix resolution for the top_n findings via the requested
     transport, with a session-level fallback to in-process if the MCP
     transport can't even get a session up (see _run_mcp_session's
-    docstring for what "session-level" means here)."""
+    docstring for what "session-level" means here).
+
+    `strategy`: "multi" (default) routes each finding to a specialist agent
+    (agent/specialists.py); "single" uses the original generalist loop for
+    every finding. Both transports honour it."""
     fixes: Dict[str, Dict] = {}
     latencies: Dict[str, List[float]] = {}
     active = "in-process"
 
+    print(f"[strategy] {strategy}-agent fix resolution")
+
     if transport == "mcp":
         try:
-            fixes, latencies = asyncio.run(_run_mcp_session(repo_root, scored, top_n))
+            fixes, latencies = asyncio.run(_run_mcp_session(repo_root, scored, top_n, strategy))
             active = "mcp"
             print(f"[transport] MCP stdio session active ({len(mcp_tools.TOOL_SCHEMAS)} tools)")
         except Exception as e:  # noqa: BLE001 -- session-level fallback, not per-call
             print(f"[transport] MCP unavailable ({e}), falling back to in-process dispatch")
 
     if active == "in-process":
-        fixes, latencies = _resolve_in_process(repo_root, findings_path, scored, top_n)
+        if strategy == "multi":
+            fixes, latencies = _resolve_multi_agent(repo_root, findings_path, scored, top_n)
+        else:
+            fixes, latencies = _resolve_in_process(repo_root, findings_path, scored, top_n)
         print("[transport] in-process dispatch active")
 
     _print_latency_summary(active, latencies)
@@ -379,10 +479,13 @@ def _resolve_top_findings(repo_root: str, findings_path: str, scored: List[Score
 
 
 def run(repo_root: str, out_path: str = "roadmap.md", top_n: int = 10,
-        attempt_fixes: bool = True, transport: str = "in-process") -> str:
+        attempt_fixes: bool = True, transport: str = "in-process",
+        strategy: str = "multi") -> str:
     """Full agentic pass: scan -> score -> (optionally) resolve top_n findings
     -> emit roadmap. Returns the roadmap markdown (also written to out_path).
-    `transport`: "in-process" (default) or "mcp" -- see module docstring."""
+    `transport`: "in-process" (default) or "mcp" -- see module docstring.
+    `strategy`: "multi" (default) routes findings to specialist agents;
+    "single" uses the original generalist agent loop."""
     repo_root = os.path.abspath(repo_root)
     findings = scan(repo_root)
 
@@ -396,7 +499,7 @@ def run(repo_root: str, out_path: str = "roadmap.md", top_n: int = 10,
 
     fixes: Dict[str, Dict] = {}
     if attempt_fixes and llm_client.have_key():
-        fixes = _resolve_top_findings(repo_root, findings_path, scored, top_n, transport)
+        fixes = _resolve_top_findings(repo_root, findings_path, scored, top_n, transport, strategy)
 
     md = roadmap_mod.generate_markdown(scored, fixes, repo_name=os.path.basename(repo_root))
     with open(out_path, "w", encoding="utf-8") as f:
