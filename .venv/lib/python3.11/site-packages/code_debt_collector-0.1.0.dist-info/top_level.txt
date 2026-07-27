@@ -1,5 +1,0 @@
-agent
-analyzers
-eval
-mcp_server
-rag
