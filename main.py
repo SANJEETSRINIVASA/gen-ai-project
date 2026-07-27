@@ -6,7 +6,7 @@ main.py -- Code Debt Collector CLI
     python main.py score [--repo PATH] [-i findings.json] [-o scored.json] [--no-rag]
     python main.py run   [--repo PATH] [-o roadmap.md] [--top-n 10] [--no-fixes]
                          [--transport {in-process,mcp}] [--strategy {single,multi}]
-    python main.py eval  [--repo PATH]   (defaults to eval/sample_repo, no API key needed)
+    python main.py eval  [--repo PATH]   (defaults to eval/sample_repo, no API key needed
 """
 from __future__ import annotations
 
