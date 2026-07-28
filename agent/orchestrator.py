@@ -197,7 +197,9 @@ def _resolve_multi_agent(repo_root: str, findings_path: str, scored: List[Scored
     _resolve_in_process otherwise, including the shared latencies dict and the
     RateLimitExhausted hard-stop. After each specialist finishes, the
     independent ReviewerAgent (agent/reviewer.py) judges the proposed fix and
-    its verdict is attached to the result."""
+    its verdict is attached to the result -- but only for specialists whose
+    fixes change behaviour (Specialist.reviews_fixes); a documentation fix is
+    marked review-skipped without spending a call."""
     from agent import specialists, reviewer
 
     fixes: Dict[str, Dict] = {}
@@ -224,15 +226,20 @@ def _resolve_multi_agent(repo_root: str, findings_path: str, scored: List[Scored
             continue
         result["agent"] = spec.name
         result["routing_reason"] = reason
-        try:
-            verdict = reviewer.review(sf.finding, result)
-            if verdict:
-                result["review"] = verdict
-        except llm_client.RateLimitExhausted as e:
+        if spec.reviews_fixes:
+            try:
+                verdict = reviewer.review(sf.finding, result)
+                if verdict:
+                    result["review"] = verdict
+            except llm_client.RateLimitExhausted as e:
+                result["review"] = {"verdict": "skipped",
+                                    "rationale": f"rate limit exhausted before review: {e}"}
+                fixes[sf.finding.id] = result
+                break
+        else:
             result["review"] = {"verdict": "skipped",
-                                "rationale": f"rate limit exhausted before review: {e}"}
-            fixes[sf.finding.id] = result
-            break
+                                "rationale": f"{spec.name} fix changes no behaviour; "
+                                             "independent review skipped to save an LLM call"}
         fixes[sf.finding.id] = result
     return fixes, latencies
 
@@ -397,8 +404,10 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
                 if strategy == "multi":
                     spec, reason = specialists.route(sf.finding.type)
                     prompt, agent_name = spec.system_prompt, spec.name
+                    review_this, spec_name = spec.reviews_fixes, spec.name
                 else:
                     prompt, agent_name, reason = AGENT_SYSTEM_PROMPT, None, None
+                    review_this, spec_name = False, None
                 try:
                     result = await _resolve_finding_mcp(session, sf, latencies, system_prompt=prompt)
                 except llm_client.RateLimitExhausted as e:
@@ -417,15 +426,20 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
                 if agent_name:
                     result["agent"] = agent_name
                     result["routing_reason"] = reason
-                    try:
-                        verdict = await asyncio.to_thread(reviewer.review, sf.finding, result)
-                        if verdict:
-                            result["review"] = verdict
-                    except llm_client.RateLimitExhausted as e:
+                    if review_this:
+                        try:
+                            verdict = await asyncio.to_thread(reviewer.review, sf.finding, result)
+                            if verdict:
+                                result["review"] = verdict
+                        except llm_client.RateLimitExhausted as e:
+                            result["review"] = {"verdict": "skipped",
+                                                "rationale": f"rate limit exhausted before review: {e}"}
+                            fixes[sf.finding.id] = result
+                            break
+                    else:
                         result["review"] = {"verdict": "skipped",
-                                            "rationale": f"rate limit exhausted before review: {e}"}
-                        fixes[sf.finding.id] = result
-                        break
+                                            "rationale": f"{spec_name} fix changes no behaviour; "
+                                                         "independent review skipped to save an LLM call"}
                 fixes[sf.finding.id] = result
 
     return fixes, latencies
