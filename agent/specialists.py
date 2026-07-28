@@ -78,10 +78,19 @@ import or introduce a syntax error."""
 @dataclass(frozen=True)
 class Specialist:
     """One named agent: a display name, its role system prompt, and the set of
-    finding types it owns. `handles` is what the router matches against."""
+    finding types it owns. `handles` is what the router matches against.
+
+    `reviews_fixes` gates whether the independent ReviewerAgent spends an LLM
+    call judging this specialist's fixes. It is True for specialists that change
+    executable code (where the reviewer catches real blind spots -- a fix that
+    references a helper it never defined, etc.), and False where a fix cannot
+    alter behaviour and the sandboxed tests already prove it didn't break an
+    import -- reviewing those adds no signal and just burns a call against the
+    rate limit."""
     name: str
     system_prompt: str
     handles: Set[str]
+    reviews_fixes: bool = True
 
 
 REFACTORING_AGENT = Specialist(
@@ -97,6 +106,10 @@ DOCUMENTATION_AGENT = Specialist(
     name="DocumentationAgent",
     system_prompt=DOCUMENTATION_PROMPT,
     handles={"missing_docstring"},
+    # A docstring edit changes no behaviour; run_tests already confirms it
+    # didn't break an import or syntax. An extra LLM review adds no signal, so
+    # skip it and save the call (see reviews_fixes on Specialist).
+    reviews_fixes=False,
 )
 
 # Order matters only for display; types are disjoint across specialists so

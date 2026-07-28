@@ -129,7 +129,7 @@ Every finding in the roadmap carries a full decision trace:
 | `scorer notes` | Why this priority? | `agent/scoring.py` justification (LLM or rule-fired heuristic trace) |
 | `handled by` + reason | Who fixed it, and why them? | `agent/specialists.route` |
 | `proposed fix` status | Did it apply? Did tests pass? | `run_tests` / `apply_and_verify` |
-| `reviewer verdict` | Was the change actually good? | `agent/reviewer.py` |
+| `reviewer verdict` | Was the change actually good? A `reject` withholds the diff and drops the fix from the verified count; docstring fixes skip review (no behaviour to judge) | `agent/reviewer.py` |
 
 The roadmap opens with an **Agents** summary (findings handled/verified per
 specialist) and a one-line reviewer tally. Under `--strategy single` these tags

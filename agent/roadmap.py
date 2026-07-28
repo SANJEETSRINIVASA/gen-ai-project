@@ -10,7 +10,13 @@ from collections import Counter
 from typing import List, Dict, Optional
 from agent.scoring import ScoredFinding
 
-_VERDICT_ICON = {"approve": "👍", "revise": "✍️", "reject": "👎", "skipped": "⏭️"}
+
+def _rejected(fix: Dict) -> bool:
+    """True if the independent ReviewerAgent rejected this fix. A rejected fix
+    must not be presented as a usable result, no matter what the mechanical
+    tests_passed/applied signals say -- that judgement is the whole point of the
+    reviewer being a separate agent."""
+    return (fix.get("review") or {}).get("verdict") == "reject"
 
 
 def _tier(impact: int, ratio: float) -> str:
@@ -41,12 +47,15 @@ def _agent_summary(fixes: Dict[str, Dict]) -> List[str]:
     for fx in tagged:
         s = stats.setdefault(fx["agent"], {"handled": 0, "passed": 0})
         s["handled"] += 1
-        if fx.get("tests_passed"):
+        # A reviewer-rejected fix does not count as verified even if its tests
+        # passed -- tests passing on a change that doesn't truly fix the finding
+        # is exactly the blind spot the reviewer exists to catch.
+        if fx.get("tests_passed") and not _rejected(fx):
             s["passed"] += 1
 
     lines = ["## Agents\n", "Findings were routed to specialist agents:\n",
-             "| Agent | Findings handled | Verified (tests pass) |",
-             "|-------|------------------|-----------------------|"]
+             "| Agent | Findings handled | Verified (tests pass, not rejected) |",
+             "|-------|------------------|-------------------------------------|"]
     for name in sorted(stats):
         s = stats[name]
         lines.append(f"| {name} | {s['handled']} | {s['passed']} |")
@@ -100,6 +109,11 @@ def generate_markdown(scored: List[ScoredFinding], fixes: Optional[Dict[str, Dic
                     lines.append(handled)
                 if fix.get("error"):
                     status = f"⚠️ agent error: {fix['error']}"
+                elif _rejected(fix):
+                    # The reviewer's verdict overrides the mechanical signal:
+                    # even a test-passing fix is withheld if the reviewer
+                    # rejected it, so a bad change is never presented as usable.
+                    status = "reviewer rejected -- do not apply"
                 elif fix.get("tests_passed"):
                     status = "✅ tests pass"
                 elif fix.get("applied"):
@@ -109,13 +123,17 @@ def generate_markdown(scored: List[ScoredFinding], fixes: Optional[Dict[str, Dic
                 lines.append(f"- **proposed fix**: {status}")
                 review = fix.get("review")
                 if review:
-                    icon = _VERDICT_ICON.get(review.get("verdict"), "")
-                    lines.append(f"- **reviewer verdict**: {icon} {review.get('verdict')} "
+                    lines.append(f"- **reviewer verdict**: {review.get('verdict')} "
                                  f"-- {review.get('rationale', '')}")
                 if fix.get("diff"):
-                    lines.append("\n```diff")
-                    lines.append(fix["diff"])
-                    lines.append("```")
+                    if _rejected(fix):
+                        # Don't render a rejected diff as ready-to-apply code.
+                        lines.append("\n_Diff withheld: the reviewer rejected this fix "
+                                     "(see rationale above)._")
+                    else:
+                        lines.append("\n```diff")
+                        lines.append(fix["diff"])
+                        lines.append("```")
             lines.append("")
 
     return "\n".join(lines)

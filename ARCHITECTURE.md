@@ -36,7 +36,7 @@ byte-for-byte-unchanged roadmap.
 | **Coordinator** | Routes each finding to a specialist; records the routing reason; runs the reviewer; assembles results | — | `agent/orchestrator.py` (`_resolve_multi_agent`, `_run_mcp_session`) |
 | **RefactoringAgent** | Behaviour-preserving structural fixes | `long_function`, `high_complexity`, `duplication`, `long_parameter_list`, `dead_code`, `magic_number`, `unused_import`, `unused_variable` | `agent/specialists.py` |
 | **DocumentationAgent** | Adds docstrings; never changes executable code | `missing_docstring` | `agent/specialists.py` |
-| **ReviewerAgent** | Independent quality gate: approve / revise / reject + rationale | *(reviews every proposed fix)* | `agent/reviewer.py` |
+| **ReviewerAgent** | Independent quality gate: approve / revise / reject + rationale. A `reject` is consequential — the roadmap withholds the diff and drops the fix from the verified count | *(reviews behaviour-changing fixes; docstring fixes are skipped — no behaviour to assess)* | `agent/reviewer.py` |
 | **Verifier** (tool, not an LLM) | Applies the fix to a throwaway repo copy and runs the tests | — | `agent/fixgen.py` (`apply_and_verify`), exposed as the `run_tests` MCP tool |
 
 The Refactoring and Documentation agents share the **same tool-use engine**
@@ -116,7 +116,7 @@ stage recorded:
 | `scorer notes` | Why this priority? | `agent/scoring.py` justification (LLM or the rule-fired heuristic trace) |
 | `handled by` + reason | Who fixed it, and why them? | `agent/specialists.route` |
 | `proposed fix` status | Did it apply? Did tests pass? | `run_tests` / `apply_and_verify` |
-| `reviewer verdict` | Was the change actually good? | `agent/reviewer.py` |
+| `reviewer verdict` | Was the change actually good? A `reject` withholds the diff and excludes the fix from the verified count | `agent/reviewer.py` |
 
 The roadmap also opens with an **Agents** summary table (findings handled and
 verified per specialist) and a one-line ReviewerAgent tally (`N approve, M
@@ -165,8 +165,10 @@ an independent, more capable reviewer best catches the small-model failure mode
 ## 8. Cost & rate-limit note
 
 The multi-agent path spends more LLM calls than the single-agent one: each
-finding costs a specialist tool loop **plus one reviewer call**. On Groq's free
-tier this hits the per-minute/day limit sooner, so:
+finding costs a specialist tool loop **plus, for behaviour-changing fixes, one
+reviewer call**. Docstring fixes skip the reviewer (nothing behavioural to
+judge), so they don't pay that call. On Groq's free tier this hits the
+per-minute/day limit sooner, so:
 
 - `top_n` throttles how many findings are resolved per run.
 - Client-side pacing (`LLM_MIN_INTERVAL_SECONDS`) spaces requests.
