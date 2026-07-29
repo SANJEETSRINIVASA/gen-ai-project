@@ -40,9 +40,21 @@ FINDING_TYPES = (
 )
 
 
-def make_id(finding_type: str, file: str, line_start: int) -> str:
-    """Stable, content-derived id so re-scans don't churn ids."""
-    h = hashlib.sha1(f"{finding_type}:{file}:{line_start}".encode()).hexdigest()[:10]
+def make_id(finding_type: str, file: str, line_start: int, line_end: int = 0,
+            disambiguator: str = "") -> str:
+    """Stable, content-derived id so re-scans don't churn ids.
+
+    `disambiguator` (the finding's own description, in practice) keeps two
+    distinct findings that share (type, file, line_start) from colliding on
+    one id -- e.g. two magic-number literals on the same line (`max_val = 127
+    if signed else 255`) previously hashed identically and silently shadowed
+    each other in every id-keyed dict downstream (agent/scoring.py's
+    by_id/heuristic_by_id). description already embeds the literal/symbol
+    text that makes each finding unique, and is itself a deterministic
+    function of the source, so ids stay stable across re-scans."""
+    h = hashlib.sha1(
+        f"{finding_type}:{file}:{line_start}:{line_end}:{disambiguator}".encode()
+    ).hexdigest()[:10]
     return f"{finding_type}-{h}"
 
 
@@ -61,7 +73,7 @@ class Finding:
 
     def __post_init__(self):
         if not self.id:
-            self.id = make_id(self.type, self.file, self.line_start)
+            self.id = make_id(self.type, self.file, self.line_start, self.line_end, self.description)
         if self.type not in FINDING_TYPES:
             raise ValueError(f"Unknown finding type: {self.type!r}")
 
