@@ -36,7 +36,7 @@ byte-for-byte-unchanged roadmap.
 | **Coordinator** | Routes each finding to a specialist; records the routing reason; runs the reviewer; assembles results | — | `agent/orchestrator.py` (`_resolve_multi_agent`, `_run_mcp_session`) |
 | **RefactoringAgent** | Behaviour-preserving structural fixes | `long_function`, `high_complexity`, `duplication`, `long_parameter_list`, `dead_code`, `magic_number`, `unused_import`, `unused_variable` | `agent/specialists.py` |
 | **DocumentationAgent** | Adds docstrings; never changes executable code | `missing_docstring` | `agent/specialists.py` |
-| **ReviewerAgent** | Independent quality gate: approve / revise / reject + rationale. A `reject` is consequential — the roadmap withholds the diff and drops the fix from the verified count | *(reviews behaviour-changing fixes; docstring fixes are skipped — no behaviour to assess)* | `agent/reviewer.py` |
+| **ReviewerAgent** | Independent quality gate: approve / revise / reject + rationale. A `reject` or `revise` earns the fix exactly ONE retry — the same specialist re-attempts with the rationale fed back as extra context, and the retry replaces the original only if its tests actually pass; a still-`reject`ed fix withholds the diff and drops out of the verified count | *(reviews behaviour-changing fixes; docstring fixes are skipped — no behaviour to assess)* | `agent/reviewer.py`, retry loop in `agent/orchestrator.py` (`MAX_REVIEW_RETRIES`) |
 | **Verifier** (tool, not an LLM) | Applies the fix to a throwaway repo copy and runs the tests | — | `agent/fixgen.py` (`apply_and_verify`), exposed as the `run_tests` MCP tool |
 
 The Refactoring and Documentation agents share the **same tool-use engine**
@@ -72,8 +72,12 @@ distinct judgement) without duplicating the loop.
                     │        ReviewerAgent  ──►  {verdict, rationale}            │
                     │              │  (independent — did NOT write the fix)      │
                     │              ▼                                             │
+                    │     reject/revise?  ──► ONE retry (same specialist,        │
+                    │              │            rationale fed back) ──► kept     │
+                    │              │            only if its tests pass          │
+                    │              ▼  (not re-reviewed either way)               │
                     │   result{agent, routing_reason, diff, tests_passed,       │
-                    │          review}                                          │
+                    │          review, retry}                                   │
                     └───────────────────────────┬───────────────────────────────┘
                                                  ▼
  roadmap             agent/roadmap.py  →  roadmap.md  (Agents table + per-finding trace)
@@ -117,6 +121,7 @@ stage recorded:
 | `handled by` + reason | Who fixed it, and why them? | `agent/specialists.route` |
 | `proposed fix` status | Did it apply? Did tests pass? | `run_tests` / `apply_and_verify` |
 | `reviewer verdict` | Was the change actually good? A `reject` withholds the diff and excludes the fix from the verified count | `agent/reviewer.py` |
+| `retry` (if present) | Did a `reject`/`revise` verdict earn this finding its one retry, and what happened? | `agent/orchestrator.py` (`_merge_retry`) |
 
 The roadmap also opens with an **Agents** summary table (findings handled and
 verified per specialist) and a one-line ReviewerAgent tally (`N approve, M
@@ -167,11 +172,14 @@ an independent, more capable reviewer best catches the small-model failure mode
 The multi-agent path spends more LLM calls than the single-agent one: each
 finding costs a specialist tool loop **plus, for behaviour-changing fixes, one
 reviewer call**. Docstring fixes skip the reviewer (nothing behavioural to
-judge), so they don't pay that call. On Groq's free tier this hits the
+judge), so they don't pay that call. A `reject`/`revise` verdict adds **at most
+one more** specialist tool loop (the capped retry, `MAX_REVIEW_RETRIES = 1` in
+`agent/orchestrator.py`) — never a second review call, and never more than one
+retry regardless of the retry's own outcome. On Groq's free tier this hits the
 per-minute/day limit sooner, so:
 
 - `top_n` throttles how many findings are resolved per run.
 - Client-side pacing (`LLM_MIN_INTERVAL_SECONDS`) spaces requests.
 - A `429` is surfaced as a typed `RateLimitExhausted` that **hard-stops** the
-  run cleanly (including mid-review) instead of retrying into an exhausted
-  quota — threaded through every agent and both transports.
+  run cleanly (including mid-review and mid-retry) instead of retrying into an
+  exhausted quota — threaded through every agent and both transports.

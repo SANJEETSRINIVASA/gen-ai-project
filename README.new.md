@@ -38,8 +38,8 @@ Models: any OpenAI-compatible tool-calling endpoint via `agent/llm_client.py`
 fix generation, specialists, reviewer); override `LLM_BASE_URL`/`LLM_*_MODEL`
 to point at a different provider, or a different model per call site. Calls are
 client-side paced (`LLM_MIN_INTERVAL_SECONDS`) and a 429 is surfaced as a typed
-`RateLimitExhausted` that hard-stops the run cleanly instead of retrying into an
-exhausted quota. Embeddings: **Voyage `voyage-code-3`** — the reasoning LLM has
+`RateLimitExhausted` that hard-stops the run cleanly (including mid-retry)
+instead of retrying into an exhausted quota. Embeddings: **Voyage `voyage-code-3`** — the reasoning LLM has
 no embeddings API of its own, so this is a deliberate two-provider split (Voyage
 embeds, the LLM reasons).
 
@@ -50,7 +50,7 @@ embeds, the LLM reasons).
 | **Coordinator** (`agent/orchestrator.py`) | Routes each finding to a specialist, records the routing reason, runs the reviewer, assembles the trace |
 | **RefactoringAgent** (`agent/specialists.py`) | Behaviour-preserving structural fixes: `long_function`, `high_complexity`, `duplication`, `long_parameter_list`, `dead_code`, `magic_number`, `unused_import`, `unused_variable` |
 | **DocumentationAgent** (`agent/specialists.py`) | Adds docstrings for `missing_docstring`; never changes executable code |
-| **ReviewerAgent** (`agent/reviewer.py`) | Independent quality gate: approve / revise / reject + rationale (did *not* write the fix) |
+| **ReviewerAgent** (`agent/reviewer.py`) | Independent quality gate: approve / revise / reject + rationale (did *not* write the fix). A `reject`/`revise` earns the fix ONE capped retry (`MAX_REVIEW_RETRIES = 1` in `agent/orchestrator.py`), fed the rationale as extra context; the retry is never itself re-reviewed and only replaces the original if its tests pass |
 | **Verifier** (tool, `agent/fixgen.py`) | Applies the fix to a throwaway repo copy and runs the tests — never touches your tree |
 
 `--strategy single` falls back to the original one-generalist-agent loop and
@@ -130,6 +130,7 @@ Every finding in the roadmap carries a full decision trace:
 | `handled by` + reason | Who fixed it, and why them? | `agent/specialists.route` |
 | `proposed fix` status | Did it apply? Did tests pass? | `run_tests` / `apply_and_verify` |
 | `reviewer verdict` | Was the change actually good? A `reject` withholds the diff and drops the fix from the verified count; docstring fixes skip review (no behaviour to judge) | `agent/reviewer.py` |
+| `retry` (if present) | Did a `reject`/`revise` verdict earn this finding its one retry, and what happened? | `agent/orchestrator.py` (`_merge_retry`) |
 
 The roadmap opens with an **Agents** summary (findings handled/verified per
 specialist) and a one-line reviewer tally. Under `--strategy single` these tags
