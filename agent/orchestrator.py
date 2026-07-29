@@ -90,7 +90,8 @@ def _record_fix_result(last_fix_result: Dict, name: str, result) -> None:
 
 def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
                      latencies: Optional[Dict[str, List[float]]] = None,
-                     system_prompt: str = AGENT_SYSTEM_PROMPT) -> Dict:
+                     system_prompt: str = AGENT_SYSTEM_PROMPT,
+                     retry_note: Optional[str] = None) -> Dict:
     """Drives one finding through the agent loop (in-process transport).
     Returns a fix-result dict suitable for agent/roadmap.py, e.g.
     {"applied": True, "tests_passed": True, "diff": "..."}.
@@ -105,7 +106,13 @@ def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
     `system_prompt` selects the agent persona: the default generalist prompt
     (strategy="single") or a specialist's role prompt (strategy="multi", see
     agent/specialists.py). The tool loop itself is identical either way -- only
-    the model's framing of what a good fix is changes."""
+    the model's framing of what a good fix is changes.
+
+    `retry_note`, if given, is appended as an extra user message before the
+    tool loop starts -- this is how the ONE reviewer-triggered retry (see
+    _resolve_multi_agent/_run_mcp_session's MAX_REVIEW_RETRIES handling) feeds
+    the ReviewerAgent's rationale back to the SAME specialist, closing the
+    proposer-critic loop without adding a second review call."""
     if latencies is None:
         latencies = {}
     tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
@@ -114,6 +121,8 @@ def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
     ]
+    if retry_note:
+        messages.append({"role": "user", "content": retry_note})
     last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None, "error": None}
 
     turn_start = time.monotonic()
@@ -187,6 +196,85 @@ def _resolve_in_process(repo_root: str, findings_path: str, scored: List[ScoredF
     return fixes, latencies
 
 
+# A "reject" or "revise" verdict gets exactly ONE re-attempt, never a loop --
+# see _needs_retry/_merge_retry below. Bumping this constant would require
+# also turning the single `if _needs_retry(...)` blocks in _resolve_multi_agent
+# and _run_mcp_session into loops; it is not itself a loop bound today.
+MAX_REVIEW_RETRIES = 1
+
+
+def _needs_retry(verdict: Optional[Dict]) -> bool:
+    """A reject or revise verdict earns the finding its one retry; approve
+    (or no verdict at all -- no diff was produced) does not."""
+    return bool(verdict) and verdict.get("verdict") in ("reject", "revise")
+
+
+def _retry_prompt(verdict: Dict) -> str:
+    """Turns the ReviewerAgent's verdict into feedback for the SAME specialist's
+    one allowed retry -- this is what actually closes the proposer-critic loop.
+    The retry is deliberately never re-reviewed (that would be a second LLM
+    call per retry, doubling the cost this is supposed to stay cheap about)."""
+    return (
+        f"An independent reviewer looked at your proposed fix and returned verdict "
+        f"'{verdict.get('verdict')}': {verdict.get('rationale', '')}\n"
+        "Address that specific issue. Call propose_fix again with a corrected edit, "
+        "then run_tests to verify, before giving your final RESOLVED/UNRESOLVED summary."
+    )
+
+
+def _use_retry(original: Dict, verdict_str: str, retry: Dict) -> bool:
+    """True if the retry should replace the original.
+
+    Only ever True when the retry's tests actually pass -- an unverified or
+    still-failing retry never replaces anything, which is what guarantees the
+    merge never ends up worse than the original alone would have been (an
+    "applied but failing" retry does NOT get to outrank a "rejected" original
+    just because reject sounds worse than a raw test failure).
+
+    Given a passing retry, swapping is justified either because:
+      - the original's tests didn't pass at all (a plain improvement), or
+      - the reviewer said "reject" on the original even though ITS tests
+        happened to pass -- reviewer.py's own documented blind spot (tests can
+        pass on a change that doesn't truly fix the finding). There, the
+        retry's passing tests are the only signal left to trust, since the
+        retry is never independently re-reviewed."""
+    if not retry.get("tests_passed"):
+        return False
+    return not original.get("tests_passed") or verdict_str == "reject"
+
+
+def _retry_note(verdict: str, used_retry: bool, kept: Dict) -> str:
+    """One-line note for agent/roadmap.py explaining what the retry did --
+    e.g. 'reviewer requested revision; re-attempted 1x -- retry passed,
+    using the retry'."""
+    action = "requested revision" if verdict == "revise" else "rejected the fix"
+    if used_retry:
+        if kept.get("tests_passed"):
+            outcome = "passed"
+        elif kept.get("applied"):
+            outcome = "applied, tests still failing"
+        else:
+            outcome = "did not apply"
+        return f"reviewer {action}; re-attempted 1x -- retry {outcome}, using the retry"
+    outcome = "still rejected" if verdict == "reject" else "no improvement over the original"
+    return f"reviewer {action}; re-attempted 1x -- {outcome}, keeping the original"
+
+
+def _merge_retry(original: Dict, verdict: Dict, retry: Dict) -> Dict:
+    """Picks the better of `original` and its one retry (see _use_retry) and
+    tags the result with the retry outcome for the roadmap. Never returns
+    something worse than `original` alone would have been -- see _use_retry's
+    docstring for why the swap is gated on the retry actually passing tests."""
+    verdict_str = verdict.get("verdict")
+    use_retry = _use_retry(original, verdict_str, retry)
+    kept = retry if use_retry else original
+    kept["review"] = verdict  # the record of WHY a retry happened stays the original verdict --
+                              # the retry itself was never independently reviewed
+    kept["retry_used"] = use_retry
+    kept["retry"] = _retry_note(verdict_str, use_retry, kept)
+    return kept
+
+
 def _resolve_multi_agent(repo_root: str, findings_path: str, scored: List[ScoredFinding],
                           top_n: int) -> "tuple[Dict[str, Dict], Dict[str, List[float]]]":
     """Multi-agent coordinator (in-process transport). Routes each finding to
@@ -199,7 +287,14 @@ def _resolve_multi_agent(repo_root: str, findings_path: str, scored: List[Scored
     independent ReviewerAgent (agent/reviewer.py) judges the proposed fix and
     its verdict is attached to the result -- but only for specialists whose
     fixes change behaviour (Specialist.reviews_fixes); a documentation fix is
-    marked review-skipped without spending a call."""
+    marked review-skipped without spending a call.
+
+    A "reject" or "revise" verdict triggers exactly ONE retry (MAX_REVIEW_RETRIES),
+    feeding the reviewer's rationale back to the same specialist (_retry_prompt);
+    the retry replaces the original only if its tests actually pass
+    (_merge_retry/_use_retry), and it is never itself reviewed again, so the
+    whole retry costs at most one extra propose_fix/run_tests tool loop -- zero
+    extra review calls, zero extra calls for an "approve" verdict."""
     from agent import specialists, reviewer
 
     fixes: Dict[str, Dict] = {}
@@ -236,6 +331,22 @@ def _resolve_multi_agent(repo_root: str, findings_path: str, scored: List[Scored
                                     "rationale": f"rate limit exhausted before review: {e}"}
                 fixes[sf.finding.id] = result
                 break
+
+            if _needs_retry(verdict):
+                # Same rate-limit discipline as every other LLM call in this loop:
+                # a 429 on the retry hard-stops the whole run rather than thrashing.
+                try:
+                    retry_result = resolve_finding(repo_root, findings_path, sf, latencies,
+                                                    system_prompt=spec.system_prompt,
+                                                    retry_note=_retry_prompt(verdict))
+                except llm_client.RateLimitExhausted as e:
+                    result["retry"] = (f"reviewer verdict '{verdict.get('verdict')}'; "
+                                       f"retry aborted -- rate limit exhausted: {e}")
+                    fixes[sf.finding.id] = result
+                    break
+                retry_result["agent"] = spec.name
+                retry_result["routing_reason"] = reason
+                result = _merge_retry(result, verdict, retry_result)
         else:
             result["review"] = {"verdict": "skipped",
                                 "rationale": f"{spec.name} fix changes no behaviour; "
@@ -293,7 +404,8 @@ async def _call_tool_mcp(session, name: str, tool_input: Dict, latencies: Dict[s
 
 
 async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, List[float]],
-                                system_prompt: str = AGENT_SYSTEM_PROMPT) -> Dict:
+                                system_prompt: str = AGENT_SYSTEM_PROMPT,
+                                retry_note: Optional[str] = None) -> Dict:
     """Same control loop as resolve_finding(), but every tool call crosses
     the MCP stdio boundary via `session` instead of an in-process dispatch.
     The Groq call is still a blocking HTTP request, so it's run in a thread
@@ -301,13 +413,19 @@ async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, 
 
     `system_prompt` selects the generalist or a specialist persona, exactly as
     in the in-process resolve_finding() -- multi-agent routing works over the
-    real MCP transport too."""
+    real MCP transport too.
+
+    `retry_note`: same reviewer-feedback-as-extra-message mechanism as
+    resolve_finding()'s -- the one capped retry works identically on both
+    transports."""
     tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
 
     messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
     ]
+    if retry_note:
+        messages.append({"role": "user", "content": retry_note})
     last_fix_result: Dict = {"applied": False, "tests_passed": None, "diff": None, "error": None}
 
     turn_start = time.monotonic()
@@ -436,6 +554,23 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
                                                 "rationale": f"rate limit exhausted before review: {e}"}
                             fixes[sf.finding.id] = result
                             break
+
+                        if _needs_retry(verdict):
+                            # Same rate-limit discipline as the initial resolve above:
+                            # a 429 on the retry hard-stops the run, it doesn't thrash.
+                            try:
+                                retry_result = await _resolve_finding_mcp(
+                                    session, sf, latencies, system_prompt=prompt,
+                                    retry_note=_retry_prompt(verdict),
+                                )
+                            except llm_client.RateLimitExhausted as e:
+                                result["retry"] = (f"reviewer verdict '{verdict.get('verdict')}'; "
+                                                   f"retry aborted -- rate limit exhausted: {e}")
+                                fixes[sf.finding.id] = result
+                                break
+                            retry_result["agent"] = agent_name
+                            retry_result["routing_reason"] = reason
+                            result = _merge_retry(result, verdict, retry_result)
                     else:
                         result["review"] = {"verdict": "skipped",
                                             "rationale": f"{spec_name} fix changes no behaviour; "

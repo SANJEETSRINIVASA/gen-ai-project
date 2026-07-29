@@ -15,7 +15,15 @@ def _rejected(fix: Dict) -> bool:
     """True if the independent ReviewerAgent rejected this fix. A rejected fix
     must not be presented as a usable result, no matter what the mechanical
     tests_passed/applied signals say -- that judgement is the whole point of the
-    reviewer being a separate agent."""
+    reviewer being a separate agent.
+
+    Exception: if `retry_used` is set (agent/orchestrator.py's one capped
+    review-triggered retry -- see MAX_REVIEW_RETRIES), the diff/status shown
+    here is the RETRY's, not the rejected original's, so the suppression
+    below no longer applies to it -- the retry was never itself reviewed, so
+    there's no "reject" verdict about it to act on."""
+    if fix.get("retry_used"):
+        return False
     return (fix.get("review") or {}).get("verdict") == "reject"
 
 
@@ -125,6 +133,11 @@ def generate_markdown(scored: List[ScoredFinding], fixes: Optional[Dict[str, Dic
                 if review:
                     lines.append(f"- **reviewer verdict**: {review.get('verdict')} "
                                  f"-- {review.get('rationale', '')}")
+                if fix.get("retry"):
+                    # A reject/revise verdict earned this finding its one capped
+                    # retry (agent/orchestrator.py's MAX_REVIEW_RETRIES) -- say
+                    # what that retry did, independent of which attempt was kept.
+                    lines.append(f"- **retry**: {fix['retry']}")
                 if fix.get("diff"):
                     if _rejected(fix):
                         # Don't render a rejected diff as ready-to-apply code.
