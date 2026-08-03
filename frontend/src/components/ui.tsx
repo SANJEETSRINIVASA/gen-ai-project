@@ -75,9 +75,9 @@ export function StatTile({ label, value, detail }: {
   label: string; value: ReactNode; detail?: ReactNode
 }) {
   return (
-    <div className="rounded-xl border border-edge bg-surface p-4">
+    <div className="card-hover rounded-xl border border-edge bg-surface p-4">
       <div className="text-xs text-ink-3">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-ink">
+      <div className="mt-1 text-[28px] font-semibold leading-9 tracking-tight text-ink">
         {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
       </div>
       {detail && <div className="mt-1 text-xs text-ink-2">{detail}</div>}

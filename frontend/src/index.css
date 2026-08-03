@@ -84,13 +84,98 @@
   --color-warning: var(--status-warning);
   --color-serious: var(--status-serious);
   --color-critical: var(--status-critical);
-  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
 html, body {
   background: var(--page);
   color: var(--text-primary);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "cv11", "ss01"; /* Inter's open digits/alt glyphs */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Display type wears tight negative tracking; body stays neutral. */
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Function-only accent focus ring (keyboard nav), never on plain hover. */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--series-1) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Tactile press feedback on anything clickable. */
+button:active,
+a:active {
+  transform: scale(0.98);
+}
+button, a {
+  transition: transform 120ms ease, background-color 160ms ease,
+              border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+/* Cards lift on hover via border + surface, not shadows. */
+.card-hover {
+  transition: border-color 180ms ease, background-color 180ms ease,
+              transform 180ms ease;
+}
+.card-hover:hover {
+  border-color: var(--baseline);
+  transform: translateY(-1px);
+}
+
+/* Ultra-subtle hero backdrop: one radial accent wash + a dot grid that
+   fades out; decoration budget spent on exactly one element. */
+.hero-backdrop {
+  position: relative;
+}
+.hero-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -10% -5% auto -5%;
+  height: 130%;
+  pointer-events: none;
+  background:
+    radial-gradient(600px 320px at 22% 18%,
+      color-mix(in srgb, var(--series-1) 9%, transparent), transparent 70%);
+}
+.hero-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--baseline) 1px, transparent 1px);
+  background-size: 26px 26px;
+  opacity: 0.35;
+  mask-image: radial-gradient(520px 300px at 30% 20%, black, transparent 75%);
+}
+.hero-backdrop > * {
+  position: relative;
+}
+
+/* Gradient ink for one hero phrase — surgical, not a visual language. */
+.gradient-ink {
+  background: linear-gradient(100deg, var(--series-1), color-mix(in srgb, var(--series-1) 55%, var(--text-primary)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Section entrance: small rise + fade, disabled for reduced motion. */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in 460ms ease both; }
+.rise-in-late { animation: rise-in 460ms 120ms ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise-in, .rise-in-late { animation: none; }
+  button:active, a:active { transform: none; }
+  .card-hover:hover { transform: none; }
 }
 
 /* recessive scrollbars for log panes */

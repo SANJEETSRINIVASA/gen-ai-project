@@ -91,29 +91,29 @@ export function LandingPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-14 py-6">
       {/* hero */}
-      <section className="flex flex-col items-center gap-10 lg:flex-row lg:items-center">
-        <div className="flex-1">
+      <section className="hero-backdrop flex flex-col items-center gap-10 pt-4 lg:flex-row lg:items-center">
+        <div className="rise-in flex-1">
           <p className="text-xs font-medium uppercase tracking-widest" style={{ color: 'var(--series-1)' }}>
             agentic tech-debt analysis
           </p>
-          <h1 className="mt-3 text-4xl font-semibold leading-tight text-ink">
+          <h1 className="mt-4 text-5xl font-semibold leading-[1.1] tracking-tight text-ink">
             Your codebase owes you.
             <br />
-            Collect the debt.
+            <span className="gradient-ink">Collect the debt.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-ink-2">
+          <p className="mt-5 max-w-xl text-[15px] leading-7 text-ink-2">
             Code Debt Collector scans a repository for technical debt, has an LLM weigh every
             finding by impact and effort, dispatches specialist agents to propose and
             test-verify fixes, and hands you a prioritized refactoring roadmap — not a lecture.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             <Link to="/run"
               className="rounded-lg px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
               style={{ background: 'var(--series-1)' }}>
               Scan a repo
             </Link>
             <Link to="/overview"
-              className="rounded-lg border border-edge bg-surface px-5 py-2.5 text-sm font-medium text-ink-2 transition-colors hover:text-ink">
+              className="card-hover rounded-lg border border-edge bg-surface px-5 py-2.5 text-sm font-medium text-ink-2 hover:text-ink">
               View dashboard
             </Link>
           </div>
@@ -125,7 +125,9 @@ export function LandingPage() {
             </p>
           )}
         </div>
-        <HeroVisual />
+        <div className="rise-in-late">
+          <HeroVisual />
+        </div>
       </section>
 
       {/* pipeline */}
@@ -133,7 +135,7 @@ export function LandingPage() {
         <h2 className="text-center text-xs font-medium uppercase tracking-widest text-ink-3">how it works</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {STEPS.map((s, i) => (
-            <div key={s.n} className="relative rounded-xl border border-edge bg-surface p-4">
+            <div key={s.n} className="card-hover relative rounded-xl border border-edge bg-surface p-4">
               <div className="flex items-center gap-2.5">
                 <span aria-hidden
                   className="flex size-7 items-center justify-center rounded-lg text-sm text-white"
@@ -174,12 +176,15 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* capabilities */}
+      {/* capabilities — bento: lead cards span wider */}
       <section>
         <h2 className="text-center text-xs font-medium uppercase tracking-widest text-ink-3">under the hood</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map(c => (
-            <div key={c.title} className="rounded-xl border border-edge bg-surface p-4">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {CAPABILITIES.map((c, i) => (
+            <div key={c.title}
+              className={`card-hover rounded-xl border border-edge bg-surface p-5 ${
+                i === 0 || i === CAPABILITIES.length - 1 ? 'lg:col-span-2' : ''
+              }`}>
               <h3 className="text-sm font-semibold text-ink">{c.title}</h3>
               <p className="mt-1.5 text-xs leading-5 text-ink-2">{c.text}</p>
             </div>

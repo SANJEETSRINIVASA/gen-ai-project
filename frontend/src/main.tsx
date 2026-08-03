@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import '@fontsource-variable/inter'
+import '@fontsource/jetbrains-mono'
 import './index.css'
 import { RepoProvider, ThemeProvider } from './lib/store'
 import { Layout } from './components/Layout'
