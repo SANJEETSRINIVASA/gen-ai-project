@@ -35,6 +35,8 @@ export interface FixResult {
   review?: Review
   retry?: string
   retry_used?: boolean
+  applied_to_repo?: boolean
+  applied_at?: number
 }
 
 export type FixMap = Record<string, FixResult>
