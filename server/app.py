@@ -12,13 +12,15 @@ import asyncio
 import itertools
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import threading
 import time
 from typing import Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -39,12 +41,28 @@ app.add_middleware(
 # Job manager
 # --------------------------------------------------------------------------
 
-VALID_COMMANDS = {"scan", "score", "run", "eval"}
+VALID_COMMANDS = {"scan", "score", "run", "eval", "clone"}
+
+# Repos added through the UI (clone-from-URL, folder upload) land here.
+WORKSPACE_DIR = os.path.join(PROJECT_ROOT, ".code_debt_workspace")
+
+
+def _unique_workspace_dir(name: str) -> str:
+    """Sanitized, collision-free directory under the workspace."""
+    base = re.sub(r"[^A-Za-z0-9._-]", "-", name).strip(".-") or "repo"
+    os.makedirs(WORKSPACE_DIR, exist_ok=True)
+    dest = os.path.join(WORKSPACE_DIR, base)
+    n = 2
+    while os.path.exists(dest):
+        dest = os.path.join(WORKSPACE_DIR, f"{base}-{n}")
+        n += 1
+    return dest
 
 
 class JobRequest(BaseModel):
     command: str
-    repo: str
+    repo: str = ""
+    url: str = ""
     top_n: int = 10
     no_fixes: bool = False
     no_rag: bool = False
@@ -58,7 +76,11 @@ class Job:
     def __init__(self, req: JobRequest):
         self.id = next(Job._ids)
         self.command = req.command
-        self.repo = os.path.abspath(req.repo)
+        if req.command == "clone":
+            name = req.url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
+            self.repo = _unique_workspace_dir(name)
+        else:
+            self.repo = os.path.abspath(req.repo)
         self.status = "running"
         self.returncode: Optional[int] = None
         self.started_at = time.time()
@@ -67,6 +89,10 @@ class Job:
         self.argv = self._build_argv(req)
 
     def _build_argv(self, req: JobRequest) -> List[str]:
+        if req.command == "clone":
+            # --progress forces clone progress onto the merged pipe even
+            # though stderr isn't a TTY, so the UI stream shows activity
+            return ["git", "clone", "--progress", req.url, self.repo]
         debt = os.path.join(self.repo, ".code_debt")
         os.makedirs(debt, exist_ok=True)
         argv = [sys.executable, "main.py", req.command]
@@ -128,7 +154,10 @@ def _run_job(job: Job) -> None:
 def create_job(req: JobRequest):
     if req.command not in VALID_COMMANDS:
         raise HTTPException(400, f"unknown command '{req.command}'")
-    if not os.path.isdir(req.repo):
+    if req.command == "clone":
+        if not re.match(r"^https?://", req.url):
+            raise HTTPException(400, "clone URL must start with http:// or https://")
+    elif not os.path.isdir(req.repo):
         raise HTTPException(400, f"repo path does not exist: {req.repo}")
     with JOBS_LOCK:
         running = [j for j in JOBS.values() if j.status == "running"]
@@ -210,7 +239,55 @@ def suggested_repos():
         path = os.path.abspath(os.path.join(PROJECT_ROOT, n))
         if os.path.isdir(path):
             out.append({"label": os.path.basename(path) or "project root", "path": path})
+    if os.path.isdir(WORKSPACE_DIR):
+        for entry in sorted(os.listdir(WORKSPACE_DIR)):
+            path = os.path.join(WORKSPACE_DIR, entry)
+            if os.path.isdir(path):
+                out.append({"label": entry, "path": path})
     return out
+
+
+@app.post("/api/repos/upload")
+async def upload_repo(
+    files: List[UploadFile] = File(...),
+    paths: List[str] = Form(...),
+    name: str = Form(""),
+):
+    """Receive a folder uploaded from the browser (drag-drop or folder picker).
+    `paths` carries each file's repo-relative path, parallel to `files`."""
+    if len(files) != len(paths):
+        raise HTTPException(400, "files and paths must be parallel lists")
+    if not files:
+        raise HTTPException(400, "no files received")
+
+    if not name:
+        first = paths[0].replace("\\", "/").lstrip("/")
+        name = first.split("/")[0] if "/" in first else "uploaded-repo"
+    dest_root = _unique_workspace_dir(name)
+
+    written = 0
+    try:
+        for upload, rel in zip(files, paths):
+            parts = [p for p in rel.replace("\\", "/").split("/") if p and p != "."]
+            if not parts or ".." in parts:
+                raise HTTPException(400, f"unsafe relative path: {rel}")
+            # the folder picker prefixes every path with the folder name,
+            # which is already the workspace directory name — drop it
+            if len(parts) > 1 and parts[0] == name:
+                parts = parts[1:]
+            full = os.path.join(dest_root, *parts)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "wb") as out:
+                shutil.copyfileobj(upload.file, out)
+            written += 1
+    except HTTPException:
+        shutil.rmtree(dest_root, ignore_errors=True)
+        raise
+    except OSError as e:
+        shutil.rmtree(dest_root, ignore_errors=True)
+        raise HTTPException(500, f"failed writing upload: {e}")
+
+    return {"path": dest_root, "files": written}
 
 
 @app.get("/api/repo/validate")

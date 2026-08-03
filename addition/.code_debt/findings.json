@@ -1,23 +1,23 @@
 [
   {
     "type": "high_complexity",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 9,
     "line_end": 61,
-    "description": "'add_decimals_with_tax' has cyclomatic complexity 23 (threshold 10) [ast]",
+    "description": "'add_decimals_with_tax' has cyclomatic complexity 21 (threshold 10) [radon]",
     "symbol": "add_decimals_with_tax",
     "metric": {
-      "complexity": 23,
+      "complexity": 21,
       "threshold": 10,
-      "source": "ast"
+      "source": "radon"
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-4e35c7b7a0"
+    "id": "high_complexity-1826a81b14"
   },
   {
     "type": "long_function",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 9,
     "line_end": 61,
     "description": "'add_decimals_with_tax' is 53 lines long (threshold 50)",
@@ -28,11 +28,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-abc835e20d"
+    "id": "long_function-16f6a137a1"
   },
   {
     "type": "missing_tests",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 5,
     "line_end": 6,
     "description": "No test file found referencing 'add_decimals'",
@@ -42,11 +42,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-bda3205ebf"
+    "id": "missing_tests-4ca7c684dd"
   },
   {
     "type": "missing_tests",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 9,
     "line_end": 61,
     "description": "No test file found referencing 'add_decimals_with_tax'",
@@ -56,11 +56,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-b9a28f7a9f"
+    "id": "missing_tests-f29bf7698a"
   },
   {
     "type": "missing_tests",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 64,
     "line_end": 65,
     "description": "No test file found referencing 'unused_decimal_helper'",
@@ -70,11 +70,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-c2bfb19cee"
+    "id": "missing_tests-3c8cb72b48"
   },
   {
     "type": "long_parameter_list",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 9,
     "line_end": 61,
     "description": "Function 'add_decimals_with_tax' has 12 parameters (max 5)",
@@ -85,11 +85,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-5880c26628"
+    "id": "long_parameter_list-bf28d24996"
   },
   {
     "type": "missing_docstring",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 5,
     "line_end": 6,
     "description": "Public function 'add_decimals' has no docstring",
@@ -99,11 +99,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-4715d26543"
+    "id": "missing_docstring-b2519bcb14"
   },
   {
     "type": "missing_docstring",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 9,
     "line_end": 61,
     "description": "Public function 'add_decimals_with_tax' has no docstring",
@@ -113,11 +113,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-0ba2ab970d"
+    "id": "missing_docstring-8c3a0fb400"
   },
   {
     "type": "missing_docstring",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 64,
     "line_end": 65,
     "description": "Public function 'unused_decimal_helper' has no docstring",
@@ -127,11 +127,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-6f818af7c4"
+    "id": "missing_docstring-dc3faae0a9"
   },
   {
     "type": "magic_number",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 19,
     "line_end": 19,
     "description": "Magic number 500 used inline; consider a named constant",
@@ -141,11 +141,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c0f229e2ae"
+    "id": "magic_number-545355b4af"
   },
   {
     "type": "magic_number",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 21,
     "line_end": 21,
     "description": "Magic number 100 used inline; consider a named constant",
@@ -155,11 +155,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-781422047b"
+    "id": "magic_number-e6ac597f3e"
   },
   {
     "type": "magic_number",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 60,
     "line_end": 60,
     "description": "Magic number 10 used inline; consider a named constant",
@@ -169,27 +169,27 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-ae94366d7e"
+    "id": "magic_number-44a24f7e09"
   },
   {
     "type": "high_complexity",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 8,
     "line_end": 72,
-    "description": "'add_floats_with_rounding' has cyclomatic complexity 29 (threshold 10) [ast]",
+    "description": "'add_floats_with_rounding' has cyclomatic complexity 26 (threshold 10) [radon]",
     "symbol": "add_floats_with_rounding",
     "metric": {
-      "complexity": 29,
+      "complexity": 26,
       "threshold": 10,
-      "source": "ast"
+      "source": "radon"
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-dde4d0b95d"
+    "id": "high_complexity-e52f1dd844"
   },
   {
     "type": "long_function",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 8,
     "line_end": 72,
     "description": "'add_floats_with_rounding' is 65 lines long (threshold 50)",
@@ -200,11 +200,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-ccf1930d37"
+    "id": "long_function-05e260be4b"
   },
   {
     "type": "missing_tests",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 8,
     "line_end": 72,
     "description": "Test file exists but does not appear to reference 'add_floats_with_rounding'",
@@ -214,11 +214,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-663852dba3"
+    "id": "missing_tests-9418708740"
   },
   {
     "type": "missing_tests",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 75,
     "line_end": 79,
     "description": "Test file exists but does not appear to reference 'legacy_float_sum'",
@@ -228,11 +228,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-11bd493677"
+    "id": "missing_tests-9790588c5b"
   },
   {
     "type": "long_parameter_list",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 8,
     "line_end": 72,
     "description": "Function 'add_floats_with_rounding' has 12 parameters (max 5)",
@@ -243,11 +243,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-ad5d492c96"
+    "id": "long_parameter_list-c191d26c6b"
   },
   {
     "type": "missing_docstring",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 4,
     "line_end": 5,
     "description": "Public function 'add_floats' has no docstring",
@@ -257,11 +257,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-2650fedd5a"
+    "id": "missing_docstring-a0bac846f9"
   },
   {
     "type": "missing_docstring",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 8,
     "line_end": 72,
     "description": "Public function 'add_floats_with_rounding' has no docstring",
@@ -271,11 +271,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-e32e468f3c"
+    "id": "missing_docstring-7cb3c9cbe7"
   },
   {
     "type": "missing_docstring",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 75,
     "line_end": 79,
     "description": "Public function 'legacy_float_sum' has no docstring",
@@ -285,11 +285,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-0befd828c3"
+    "id": "missing_docstring-f74de9c893"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 21,
     "line_end": 21,
     "description": "Magic number 3 used inline; consider a named constant",
@@ -299,11 +299,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f92e96b5d2"
+    "id": "magic_number-46ee968300"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 22,
     "line_end": 22,
     "description": "Magic number 3 used inline; consider a named constant",
@@ -313,11 +313,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-69515a7de2"
+    "id": "magic_number-d9847ecc31"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 28,
     "line_end": 28,
     "description": "Magic number 0.5 used inline; consider a named constant",
@@ -327,11 +327,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-d06f0ba4d0"
+    "id": "magic_number-2cb0b8dbae"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 36,
     "line_end": 36,
     "description": "Magic number 10 used inline; consider a named constant",
@@ -341,11 +341,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-50eafc809c"
+    "id": "magic_number-6bfa65af76"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 42,
     "line_end": 42,
     "description": "Magic number 500 used inline; consider a named constant",
@@ -355,11 +355,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-06000b38ee"
+    "id": "magic_number-6a13413b1e"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 43,
     "line_end": 43,
     "description": "Magic number 0.95 used inline; consider a named constant",
@@ -369,11 +369,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f8ab34ec89"
+    "id": "magic_number-348049ca91"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 44,
     "line_end": 44,
     "description": "Magic number 100 used inline; consider a named constant",
@@ -383,11 +383,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c227eab3ef"
+    "id": "magic_number-6734f5f430"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 45,
     "line_end": 45,
     "description": "Magic number 0.98 used inline; consider a named constant",
@@ -397,11 +397,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-fdb39819c0"
+    "id": "magic_number-c7f7401d9e"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 50,
     "line_end": 50,
     "description": "Magic number 0.99 used inline; consider a named constant",
@@ -411,11 +411,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-ecc8ed0ae3"
+    "id": "magic_number-c4309cbcc5"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 61,
     "line_end": 61,
     "description": "Magic number 0.01 used inline; consider a named constant",
@@ -425,11 +425,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-335afaf935"
+    "id": "magic_number-cc054db327"
   },
   {
     "type": "magic_number",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 63,
     "line_end": 63,
     "description": "Magic number 0.02 used inline; consider a named constant",
@@ -439,27 +439,27 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-23b1c57ed1"
+    "id": "magic_number-fe1a692049"
   },
   {
     "type": "high_complexity",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 11,
     "line_end": 62,
-    "description": "'add_ints_with_overflow_check' has cyclomatic complexity 17 (threshold 10) [ast]",
+    "description": "'add_ints_with_overflow_check' has cyclomatic complexity 27 (threshold 10) [radon]",
     "symbol": "add_ints_with_overflow_check",
     "metric": {
-      "complexity": 17,
+      "complexity": 27,
       "threshold": 10,
-      "source": "ast"
+      "source": "radon"
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-515a83c73d"
+    "id": "high_complexity-fd2b319679"
   },
   {
     "type": "long_function",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 11,
     "line_end": 62,
     "description": "'add_ints_with_overflow_check' is 52 lines long (threshold 50)",
@@ -470,11 +470,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-f328f0886f"
+    "id": "long_function-546276ffd3"
   },
   {
     "type": "missing_tests",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 7,
     "line_end": 8,
     "description": "No test file found referencing 'add_ints'",
@@ -484,11 +484,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-f1d16f6ea3"
+    "id": "missing_tests-90c9c49ff5"
   },
   {
     "type": "missing_tests",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 11,
     "line_end": 62,
     "description": "No test file found referencing 'add_ints_with_overflow_check'",
@@ -498,11 +498,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-1b074caf2c"
+    "id": "missing_tests-f6085ec27b"
   },
   {
     "type": "missing_tests",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 65,
     "line_end": 66,
     "description": "No test file found referencing 'dead_int_formatter'",
@@ -512,11 +512,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-609bd79bed"
+    "id": "missing_tests-0cc4f119bd"
   },
   {
     "type": "long_parameter_list",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 11,
     "line_end": 62,
     "description": "Function 'add_ints_with_overflow_check' has 9 parameters (max 5)",
@@ -527,11 +527,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-b6eb8285c7"
+    "id": "long_parameter_list-c50e76ae97"
   },
   {
     "type": "missing_docstring",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 7,
     "line_end": 8,
     "description": "Public function 'add_ints' has no docstring",
@@ -541,11 +541,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-81f045bc62"
+    "id": "missing_docstring-f87ef48736"
   },
   {
     "type": "missing_docstring",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 11,
     "line_end": 62,
     "description": "Public function 'add_ints_with_overflow_check' has no docstring",
@@ -555,11 +555,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-98c73581c6"
+    "id": "missing_docstring-8e53ade2c3"
   },
   {
     "type": "missing_docstring",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 65,
     "line_end": 66,
     "description": "Public function 'dead_int_formatter' has no docstring",
@@ -569,11 +569,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-307f98de91"
+    "id": "missing_docstring-036fc0bcce"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 3,
     "line_end": 3,
     "description": "Magic number 31 used inline; consider a named constant",
@@ -583,11 +583,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-75531b3274"
+    "id": "magic_number-8f8e331c16"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 4,
     "line_end": 4,
     "description": "Magic number 31 used inline; consider a named constant",
@@ -597,11 +597,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-06665e4f8e"
+    "id": "magic_number-0536649659"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 16,
     "line_end": 16,
     "description": "Magic number 8 used inline; consider a named constant",
@@ -611,11 +611,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-42cbc6d67e"
+    "id": "magic_number-d9fd9778b1"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 17,
     "line_end": 17,
     "description": "Magic number 127 used inline; consider a named constant",
@@ -625,11 +625,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c90b9f161a"
+    "id": "magic_number-ba07cf17eb"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 17,
     "line_end": 17,
     "description": "Magic number 255 used inline; consider a named constant",
@@ -639,11 +639,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c90b9f161a"
+    "id": "magic_number-235a410839"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 18,
     "line_end": 18,
     "description": "Magic number -128 used inline; consider a named constant",
@@ -653,11 +653,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-82cccd8e70"
+    "id": "magic_number-76875b37f3"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 19,
     "line_end": 19,
     "description": "Magic number 16 used inline; consider a named constant",
@@ -667,11 +667,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-da8fb46ddc"
+    "id": "magic_number-7eb4ce7c9a"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 20,
     "line_end": 20,
     "description": "Magic number 32767 used inline; consider a named constant",
@@ -681,11 +681,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f2c55e9c21"
+    "id": "magic_number-fffe07c7c0"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 20,
     "line_end": 20,
     "description": "Magic number 65535 used inline; consider a named constant",
@@ -695,11 +695,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f2c55e9c21"
+    "id": "magic_number-bc565e0fe2"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 21,
     "line_end": 21,
     "description": "Magic number -32768 used inline; consider a named constant",
@@ -709,11 +709,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-882d19e9d3"
+    "id": "magic_number-f472cddf64"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 22,
     "line_end": 22,
     "description": "Magic number 32 used inline; consider a named constant",
@@ -723,11 +723,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-2ddb0687e4"
+    "id": "magic_number-92e6f8e024"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 23,
     "line_end": 23,
     "description": "Magic number 32 used inline; consider a named constant",
@@ -737,11 +737,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c5673227fe"
+    "id": "magic_number-ce49b64c1c"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 25,
     "line_end": 25,
     "description": "Magic number 64 used inline; consider a named constant",
@@ -751,11 +751,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f47472618a"
+    "id": "magic_number-e9418bb9b5"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 26,
     "line_end": 26,
     "description": "Magic number 63 used inline; consider a named constant",
@@ -765,11 +765,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-e65651f63d"
+    "id": "magic_number-d5278da3dd"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 26,
     "line_end": 26,
     "description": "Magic number 64 used inline; consider a named constant",
@@ -779,11 +779,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-e65651f63d"
+    "id": "magic_number-bd9f68e403"
   },
   {
     "type": "magic_number",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 27,
     "line_end": 27,
     "description": "Magic number 63 used inline; consider a named constant",
@@ -793,27 +793,27 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-ef660a21b8"
+    "id": "magic_number-644466446d"
   },
   {
     "type": "high_complexity",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 8,
     "line_end": 59,
-    "description": "'process_transaction' has cyclomatic complexity 12 (threshold 10) [ast]",
+    "description": "'process_transaction' has cyclomatic complexity 12 (threshold 10) [radon]",
     "symbol": "process_transaction",
     "metric": {
       "complexity": 12,
       "threshold": 10,
-      "source": "ast"
+      "source": "radon"
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-5149a28dc6"
+    "id": "high_complexity-21bb6f36bd"
   },
   {
     "type": "long_function",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 8,
     "line_end": 59,
     "description": "'process_transaction' is 52 lines long (threshold 50)",
@@ -824,11 +824,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-9d572d05e1"
+    "id": "long_function-1a4a4a16ee"
   },
   {
     "type": "missing_tests",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 8,
     "line_end": 59,
     "description": "No test file found referencing 'process_transaction'",
@@ -838,11 +838,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-d458ad9bca"
+    "id": "missing_tests-222618dba0"
   },
   {
     "type": "missing_tests",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 62,
     "line_end": 63,
     "description": "No test file found referencing 'unused_summary'",
@@ -852,11 +852,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_tests-d1b3ae80fa"
+    "id": "missing_tests-d0f79928d7"
   },
   {
     "type": "long_parameter_list",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 8,
     "line_end": 59,
     "description": "Function 'process_transaction' has 8 parameters (max 5)",
@@ -867,11 +867,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-467e1f6596"
+    "id": "long_parameter_list-a9a27b1e51"
   },
   {
     "type": "missing_docstring",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 8,
     "line_end": 59,
     "description": "Public function 'process_transaction' has no docstring",
@@ -881,11 +881,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-e46ee8adf7"
+    "id": "missing_docstring-289c1e75a4"
   },
   {
     "type": "missing_docstring",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 62,
     "line_end": 63,
     "description": "Public function 'unused_summary' has no docstring",
@@ -895,25 +895,25 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-0dff2a3b19"
+    "id": "missing_docstring-060d0ee9be"
   },
   {
     "type": "missing_docstring",
-    "file": "tests/test_float_add.py",
+    "file": "tests\\test_float_add.py",
     "line_start": 1,
     "line_end": 1,
-    "description": "Module 'tests/test_float_add.py' has no docstring",
+    "description": "Module 'tests\\test_float_add.py' has no docstring",
     "symbol": null,
     "metric": {
       "kind": "module"
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-dce7784bc2"
+    "id": "missing_docstring-99db83912d"
   },
   {
     "type": "missing_docstring",
-    "file": "tests/test_float_add.py",
+    "file": "tests\\test_float_add.py",
     "line_start": 6,
     "line_end": 11,
     "description": "Public class 'TestFloatAdd' has no docstring",
@@ -923,11 +923,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-6964c486a8"
+    "id": "missing_docstring-feef6265fc"
   },
   {
     "type": "missing_docstring",
-    "file": "tests/test_float_add.py",
+    "file": "tests\\test_float_add.py",
     "line_start": 7,
     "line_end": 8,
     "description": "Public function 'test_add_floats' has no docstring",
@@ -937,11 +937,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-c0a15018b4"
+    "id": "missing_docstring-95182df503"
   },
   {
     "type": "missing_docstring",
-    "file": "tests/test_float_add.py",
+    "file": "tests\\test_float_add.py",
     "line_start": 10,
     "line_end": 11,
     "description": "Public function 'test_add_floats_negative' has no docstring",
@@ -951,11 +951,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-babf3645d1"
+    "id": "missing_docstring-4a88b31a1f"
   },
   {
     "type": "dead_code",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 5,
     "line_end": 6,
     "description": "'add_decimals' is defined but never referenced elsewhere in the repo",
@@ -965,11 +965,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "dead_code-799da92125"
+    "id": "dead_code-93aae41a31"
   },
   {
     "type": "dead_code",
-    "file": "src/decimal_add.py",
+    "file": "src\\decimal_add.py",
     "line_start": 64,
     "line_end": 65,
     "description": "'unused_decimal_helper' is defined but never referenced elsewhere in the repo",
@@ -979,11 +979,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "dead_code-357e2cb80f"
+    "id": "dead_code-5c3440f391"
   },
   {
     "type": "dead_code",
-    "file": "src/float_add.py",
+    "file": "src\\float_add.py",
     "line_start": 75,
     "line_end": 79,
     "description": "'legacy_float_sum' is defined but never referenced elsewhere in the repo",
@@ -993,11 +993,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "dead_code-0b889d09e7"
+    "id": "dead_code-f8dc010241"
   },
   {
     "type": "dead_code",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 7,
     "line_end": 8,
     "description": "'add_ints' is defined but never referenced elsewhere in the repo",
@@ -1007,11 +1007,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "dead_code-ded9ac6cbd"
+    "id": "dead_code-7668fd29e0"
   },
   {
     "type": "dead_code",
-    "file": "src/int_add.py",
+    "file": "src\\int_add.py",
     "line_start": 65,
     "line_end": 66,
     "description": "'dead_int_formatter' is defined but never referenced elsewhere in the repo",
@@ -1021,11 +1021,11 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "dead_code-9eef094bc1"
+    "id": "dead_code-7604c5883d"
   },
   {
     "type": "dead_code",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 8,
     "line_end": 59,
     "description": "'process_transaction' is defined but never referenced elsewhere in the repo",
@@ -1033,13 +1033,13 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in src\\mixed_ops.py",
     "severity": null,
-    "id": "dead_code-30704f8c4b"
+    "id": "dead_code-c57f5fec77"
   },
   {
     "type": "dead_code",
-    "file": "src/mixed_ops.py",
+    "file": "src\\mixed_ops.py",
     "line_start": 62,
     "line_end": 63,
     "description": "'unused_summary' is defined but never referenced elsewhere in the repo",
@@ -1047,8 +1047,8 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in src\\mixed_ops.py",
     "severity": null,
-    "id": "dead_code-764ff2a6db"
+    "id": "dead_code-058db4e079"
   }
 ]

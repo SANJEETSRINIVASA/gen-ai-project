@@ -103,6 +103,11 @@ runs started from the UI write their artifacts to `<repo>/.code_debt/`
 (`findings.json`, `scored.json`, `fixes.json`, `roadmap.md`), which is
 also where the dashboard reads from.
 
+Besides pointing at any local path, the repo picker's *"Add repo"* option
+can clone a repo from a Git URL or accept a dragged/uploaded folder from
+the browser; both land in `.code_debt_workspace/` (gitignored) and show
+up in the repo list ready to scan.
+
 ## Build order / status
 
 - ✅ **Phase 1** `analyzers/` — `scan` produces real findings (complexity,
