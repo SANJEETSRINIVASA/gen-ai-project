@@ -95,11 +95,13 @@ export function FindingsPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(f => {
+            {rows.map((f, i) => {
               const s = scoreById.get(f.id)
               const expanded = open === f.id
               return (
-                <Fragment key={f.id}>
+                // the scanner occasionally emits duplicate finding ids, so
+                // the row key needs the index to stay unique
+                <Fragment key={`${f.id}:${i}`}>
                   <tr
                     className="cursor-pointer border-b border-edge transition-colors last:border-0 hover:bg-page"
                     onClick={() => setOpen(expanded ? null : f.id)}
