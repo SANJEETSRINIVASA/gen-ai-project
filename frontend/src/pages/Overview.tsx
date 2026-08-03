@@ -6,7 +6,15 @@ import {
 import { Link } from 'react-router-dom'
 import { useRepo } from '../lib/store'
 import { Card, EmptyState, StatTile } from '../components/ui'
+import { Donut, type DonutSegment } from '../components/Donut'
 import { fixStatus, tierOf, TIER_META, typeLabel, type Tier } from '../lib/types'
+
+/* Categorical slots for the donut, in fixed palette order; the folded
+   "Other" tail is always neutral gray, never a hue. */
+const DONUT_COLORS = [
+  'var(--series-1)', 'var(--series-2)', 'var(--series-3)',
+  'var(--series-4)', 'var(--series-5)',
+]
 
 const TIER_COLOR: Record<Tier, string> = {
   'do-now': 'var(--series-1)',
@@ -77,6 +85,15 @@ export function OverviewPage() {
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [findings])
 
+  const donutSegments = useMemo<DonutSegment[]>(() => {
+    const top = byType.slice(0, DONUT_COLORS.length).map(([type, count], i) => ({
+      label: typeLabel(type), value: count, color: DONUT_COLORS[i],
+    }))
+    const rest = byType.slice(DONUT_COLORS.length).reduce((s, [, n]) => s + n, 0)
+    if (rest > 0) top.push({ label: 'other', value: rest, color: 'var(--baseline)' })
+    return top
+  }, [byType])
+
   const byFile = useMemo(() => {
     const m = new Map<string, number>()
     for (const f of findings) m.set(f.file, (m.get(f.file) ?? 0) + 1)
@@ -124,6 +141,13 @@ export function OverviewPage() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <VizCard
+          title="Debt share"
+          subtitle="how the findings split across categories"
+          chart={<Donut segments={donutSegments} caption="total findings" />}
+          table={<CountTable nameHeader="Type" rows={donutSegments.map(s => [s.label, s.value])} />}
+        />
+
         <VizCard
           title="Findings by type"
           subtitle="count per debt category"
@@ -180,7 +204,6 @@ export function OverviewPage() {
           }
           table={<CountTable nameHeader="File" rows={byFile} />}
         />
-      </div>
 
       <VizCard
         title="Impact vs effort"
@@ -254,6 +277,7 @@ export function OverviewPage() {
           </table>
         }
       />
+      </div>
 
       {info && !info.has_scored && (
         <p className="text-xs text-ink-3">
