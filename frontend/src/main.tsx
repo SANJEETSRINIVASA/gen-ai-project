@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import './index.css'
 import { RepoProvider, ThemeProvider } from './lib/store'
 import { Layout } from './components/Layout'
+import { LandingPage } from './pages/Landing'
 import { OverviewPage } from './pages/Overview'
 import { FindingsPage } from './pages/Findings'
 import { RoadmapPage } from './pages/Roadmap'
@@ -14,7 +15,8 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <OverviewPage /> },
+      { path: '/', element: <LandingPage /> },
+      { path: '/overview', element: <OverviewPage /> },
       { path: '/findings', element: <FindingsPage /> },
       { path: '/roadmap', element: <RoadmapPage /> },
       { path: '/fixes', element: <FixesPage /> },
