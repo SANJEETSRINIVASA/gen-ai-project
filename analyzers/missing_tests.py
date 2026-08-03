@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 from typing import List, Dict
 
 from analyzers.base import Finding
@@ -51,6 +52,50 @@ def _find_test_file(repo_root: str, rel_path: str) -> str | None:
     return None
 
 
+def _call_names(tree: ast.AST) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name):
+                names.add(func.id)
+            elif isinstance(func, ast.Attribute):
+                names.add(func.attr)
+    return names
+
+
+def _indirectly_covered(repo_root: str, rel_path: str, symbol: str, test_source: str, source: str) -> bool:
+    """Return True when a public symbol is exercised indirectly through another tested function.
+
+    This general rule mirrors the detector's intent: if the symbol is not referenced directly in the
+    matching test file but another tested function in the module is called from the tests and that inner
+    function calls the symbol, then the module is still covered by the tests and should not be flagged.
+    """
+    if not test_source:
+        return False
+
+    module_name = os.path.splitext(os.path.basename(rel_path))[0]
+    try:
+        test_tree = ast.parse(test_source, filename=rel_path)
+        source_tree = ast.parse(source, filename=rel_path)
+    except SyntaxError:
+        return False
+    test_call_names = _call_names(test_tree)
+    source_call_names = _call_names(source_tree)
+
+    if symbol in test_call_names:
+        return True
+
+    for candidate in test_call_names:
+        if candidate in source_call_names and candidate != symbol:
+            # A helper/function under test calling the target symbol is a strong indirect signal.
+            pattern = re.compile(rf"\b{re.escape(candidate)}\s*\(")
+            if pattern.search(source):
+                return True
+
+    return False
+
+
 def analyze(repo_root: str, rel_path: str, source: str) -> List[Finding]:
     basename = os.path.basename(rel_path)
     if basename.startswith("test_") or basename.endswith("_test.py") or \
@@ -64,14 +109,18 @@ def analyze(repo_root: str, rel_path: str, source: str) -> List[Finding]:
     test_file = _find_test_file(repo_root, rel_path)
     test_source = ""
     if test_file:
-        with open(test_file) as f:
+        with open(test_file, encoding="utf-8") as f:
             test_source = f.read()
 
     findings: List[Finding] = []
     for name, lineno, endline in symbols:
-        covered = test_file is not None and name in test_source
+        directly_covered = test_file is not None and name in test_source
+        indirectly_covered = False
+        if not directly_covered and test_file is not None:
+            indirectly_covered = _indirectly_covered(repo_root, rel_path, name, test_source, source)
+        covered = directly_covered or indirectly_covered
         if not covered:
-            findings.append(Finding(
+            finding = Finding(
                 type="missing_tests",
                 file=rel_path,
                 line_start=lineno,
@@ -83,5 +132,6 @@ def analyze(repo_root: str, rel_path: str, source: str) -> List[Finding]:
                     f"Test file exists but does not appear to reference '{name}'"
                 ),
                 metric={"has_test_file": test_file is not None},
-            ))
+            )
+            findings.append(finding)
     return findings

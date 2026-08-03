@@ -14,6 +14,7 @@ from orders import process_order
 
 
 def test_process_order_basic():
+    """process_order confirms a simple in-stock, domestic order."""
     order = {"items": [{"price": 10, "qty": 2, "category": "books"}],
               "weight": 1, "destination": "domestic"}
     result = process_order(order)

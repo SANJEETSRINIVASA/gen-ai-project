@@ -45,7 +45,7 @@ def analyze_repo(repo_root: str, py_files: List[str]) -> List[Finding]:
     """py_files: list of file paths relative to repo_root."""
     sources: Dict[str, str] = {}
     for rel in py_files:
-        with open(os.path.join(repo_root, rel)) as f:
+        with open(os.path.join(repo_root, rel), encoding="utf-8") as f:
             sources[rel] = f.read()
 
     all_defs: Dict[str, List] = {}

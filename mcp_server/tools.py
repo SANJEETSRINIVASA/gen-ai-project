@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from typing import List, Dict, Optional
 
@@ -22,12 +23,46 @@ class PathTraversalError(Exception):
     pass
 
 
+class NoDiffCachedError(Exception):
+    """run_tests was called for a finding_id with no cached diff -- propose_fix
+    must be called first for that id. Retryable: the model should call
+    propose_fix, then retry run_tests with the same finding_id."""
+
+
+# finding_id -> diff text, populated by propose_fix() and consumed by
+# run_tests(). Deliberately module-level, not passed around: this file is
+# imported exactly once per session on both transports -- the same Python
+# process for in-process dispatch, and the same long-lived spawned
+# subprocess for the whole MCP session (one spawn serves every finding in
+# a `run`) -- so a plain dict here is visible to both tools on both paths
+# without any extra plumbing. See run_tests()'s docstring for why this
+# cache exists at all (it isn't just an optimization).
+_DIFF_CACHE: Dict[str, str] = {}
+
+
 def _safe_path(repo_root: str, rel_path: str) -> str:
     repo_root = os.path.abspath(repo_root)
     full = os.path.abspath(os.path.join(repo_root, rel_path))
     if not (full == repo_root or full.startswith(repo_root + os.sep)):
         raise PathTraversalError(f"'{rel_path}' escapes repo root")
     return full
+
+
+def _sandbox_root(repo_root: str) -> str:
+    """Returns a fresh, pristine copy of repo_root every time it's called.
+
+    Deliberately re-copies rather than reusing a cached sandbox: propose_fix
+    and run_tests each call this once per finding (and again on every retry
+    of the same finding), and a stale sandbox would carry over whatever a
+    previous finding's or attempt's applied diff left behind -- so a later
+    finding's fix would be proposed/tested against already-mutated source
+    instead of the real repo state."""
+    repo_root = os.path.abspath(repo_root)
+    sandbox = os.path.join(repo_root, ".code_debt", "sandbox")
+    if os.path.exists(sandbox):
+        shutil.rmtree(sandbox)
+    shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git", ".code_debt"))
+    return sandbox
 
 
 # ---------------------------------------------------------------------
@@ -45,14 +80,22 @@ def read_finding(findings_path: str, finding_id: str) -> Dict:
 # Tool 2: read_file_snippet
 # ---------------------------------------------------------------------
 def read_file_snippet(repo_root: str, rel_path: str, line_start: int, line_end: int,
-                       context: int = 3) -> str:
+                       context: int = 3, numbered: bool = True) -> str:
+    """numbered=True (the tool's default, used for the model's own
+    read_file_snippet calls) prefixes each line with its line number for
+    human/agent-reading display. propose_fix() below deliberately passes
+    numbered=False -- the diff-generation prompt must show clean source,
+    or the model echoes the "NNN| " prefixes into its diff output, which
+    git apply then rejects."""
     full = _safe_path(repo_root, rel_path)
-    with open(full) as f:
+    with open(full, encoding="utf-8") as f:
         lines = f.readlines()
     start = max(0, line_start - 1 - context)
     end = min(len(lines), line_end + context)
-    numbered = [f"{i + 1:>5}| {lines[i]}" for i in range(start, end)]
-    return "".join(numbered)
+    if not numbered:
+        return "".join(lines[start:end])
+    prefixed = [f"{i + 1:>5}| {lines[i]}" for i in range(start, end)]
+    return "".join(prefixed)
 
 
 # ---------------------------------------------------------------------
@@ -77,7 +120,7 @@ def search_codebase(repo_root: str, pattern: str, max_results: int = 50) -> List
             full = os.path.join(dirpath, fn)
             rel = os.path.relpath(full, repo_root)
             try:
-                with open(full, errors="ignore") as f:
+                with open(full, encoding="utf-8", errors="ignore") as f:
                     for i, line in enumerate(f, start=1):
                         if regex.search(line):
                             results.append({"file": rel, "line": i, "text": line.rstrip()})
@@ -93,22 +136,44 @@ def search_codebase(repo_root: str, pattern: str, max_results: int = 50) -> List
 # ---------------------------------------------------------------------
 def propose_fix(repo_root: str, findings_path: str, finding_id: str) -> Dict:
     """Thin wrapper around agent.fixgen -- kept here so the MCP tool surface
-    is the single place the agent dispatches through."""
+    is the single place the agent dispatches through. Caches the diff under
+    finding_id (see _DIFF_CACHE) so run_tests() can apply it without the
+    model ever having to carry the diff text itself."""
     from agent import fixgen  # local import: avoids mcp_server <-> agent import cycle at module load
     finding_dict = read_finding(findings_path, finding_id)
     finding = Finding.from_dict(finding_dict)
-    snippet = read_file_snippet(repo_root, finding.file, finding.line_start, finding.line_end)
-    return fixgen.propose_fix(finding, snippet)
+    working_root = _sandbox_root(repo_root)
+    snippet = read_file_snippet(working_root, finding.file, finding.line_start, finding.line_end,
+                                 numbered=False)
+    result = fixgen.propose_fix(finding, snippet, working_root)
+    _DIFF_CACHE[finding_id] = result.get("diff", "")
+    return result
 
 
 # ---------------------------------------------------------------------
 # Tool 6: run_tests
 # ---------------------------------------------------------------------
-def run_tests(repo_root: str, diff_text: str) -> Dict:
-    """Applies `diff_text` to a throwaway copy of repo_root and runs its
-    test suite. Never touches the caller's actual tree."""
+def run_tests(repo_root: str, finding_id: str) -> Dict:
+    """Applies the diff most recently proposed for finding_id (via
+    propose_fix, server-side cached in _DIFF_CACHE) to a throwaway copy of
+    repo_root and runs its test suite. Never touches the caller's actual
+    tree.
+
+    Deliberately takes finding_id, not diff text: the model used to have to
+    copy propose_fix's (possibly large, multi-line) diff text verbatim into
+    this tool's own arguments, and a real failure mode was observed where it
+    double-escaped that text in the process (literal "\\n" instead of actual
+    newlines), corrupting the diff -- git reported "corrupt patch" even
+    though the diff propose_fix generated was valid. Passing back an id the
+    model already has instead of a multi-line string it has to retype
+    eliminates that whole failure mode structurally."""
     from agent import fixgen
-    return fixgen.apply_and_verify(repo_root, diff_text)
+    if finding_id not in _DIFF_CACHE:
+        raise NoDiffCachedError(
+            f"No diff cached for finding_id {finding_id!r} -- call propose_fix first."
+        )
+    diff_text = _DIFF_CACHE[finding_id]
+    return fixgen.apply_and_verify(repo_root, diff_text, sandbox_root=_sandbox_root(repo_root))
 
 
 TOOL_SCHEMAS = [
@@ -163,11 +228,13 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "run_tests",
-        "description": "Apply a unified diff to a throwaway copy of the repo and run its tests.",
+        "description": "Apply the most recently proposed fix for a finding id to a throwaway copy "
+                       "of the repo and run its tests. Requires propose_fix to have been called "
+                       "for this finding_id first.",
         "input_schema": {
             "type": "object",
-            "properties": {"diff_text": {"type": "string"}},
-            "required": ["diff_text"],
+            "properties": {"finding_id": {"type": "string"}},
+            "required": ["finding_id"],
         },
     },
 ]

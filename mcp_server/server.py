@@ -8,14 +8,25 @@ mcp package installed at all).
 
 Run standalone for local testing/inspection:
     python -m mcp_server.server --repo-root /path/to/target/repo
-The agent (agent/orchestrator.py) launches this as a subprocess and talks
-to it over stdio via the SDK's client tool runner.
+
+Two ways the agent (agent/orchestrator.py) can reach these tools --
+`python main.py run --transport {in-process,mcp}`:
+  in-process (default): agent/orchestrator.py calls mcp_server/tools.py's
+    functions directly. This file is never touched.
+  mcp: the orchestrator spawns THIS file as a subprocess (the command
+    above, run programmatically) and talks to it over a real MCP stdio
+    session via the SDK client. If spawning or session init fails, the
+    orchestrator falls the whole run back to in-process and logs why --
+    see agent/orchestrator.py's module docstring for the fallback details.
 """
 from __future__ import annotations
 
 import argparse
 import os
 import sys
+
+from dotenv import load_dotenv
+load_dotenv()
 
 from mcp_server import tools
 
@@ -62,9 +73,11 @@ def build_server(repo_root: str):
         return tools.propose_fix(repo_root, _findings_path(repo_root), finding_id)
 
     @mcp.tool()
-    def run_tests(diff_text: str) -> dict:
-        """Apply a unified diff to a throwaway copy of the repo and run its tests."""
-        return tools.run_tests(repo_root, diff_text)
+    def run_tests(finding_id: str) -> dict:
+        """Apply the most recently proposed fix for this finding id (from
+        propose_fix, server-side cached) to a throwaway copy of the repo
+        and run its tests."""
+        return tools.run_tests(repo_root, finding_id)
 
     return mcp
 
