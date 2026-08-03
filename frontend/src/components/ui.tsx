@@ -1,5 +1,28 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { typeLabel } from '../lib/types'
+
+/** Counts up from 0 to `value` with an ease-out curve. Falls back to the
+ *  final value instantly when the user prefers reduced motion. */
+export function AnimatedNumber({ value, duration = 900 }: { value: number; duration?: number }) {
+  const [display, setDisplay] = useState(0)
+  useEffect(() => {
+    if (value === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplay(value)
+      return
+    }
+    let raf: number
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      setDisplay(Math.round(eased * value))
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [value, duration])
+  return <>{display.toLocaleString()}</>
+}
 
 /* Series color for the finding-type accent dot. Types are identity, but 10
    classes exceeds the palette cap — so every type wears the same slot-1 hue
@@ -49,12 +72,14 @@ export function Card({ title, subtitle, children, className = '' }: {
 }
 
 export function StatTile({ label, value, detail }: {
-  label: string; value: string | number; detail?: ReactNode
+  label: string; value: ReactNode; detail?: ReactNode
 }) {
   return (
     <div className="rounded-xl border border-edge bg-surface p-4">
       <div className="text-xs text-ink-3">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-ink">{value}</div>
+      <div className="mt-1 text-2xl font-semibold text-ink">
+        {typeof value === 'number' ? <AnimatedNumber value={value} /> : value}
+      </div>
       {detail && <div className="mt-1 text-xs text-ink-2">{detail}</div>}
     </div>
   )

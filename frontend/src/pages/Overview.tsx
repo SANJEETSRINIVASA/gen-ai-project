@@ -5,7 +5,7 @@ import {
 } from 'recharts'
 import { Link } from 'react-router-dom'
 import { useRepo } from '../lib/store'
-import { Card, EmptyState, StatTile } from '../components/ui'
+import { AnimatedNumber, Card, EmptyState, StatTile } from '../components/ui'
 import { Donut, type DonutSegment } from '../components/Donut'
 import { fixStatus, tierOf, TIER_META, typeLabel, type Tier } from '../lib/types'
 
@@ -136,7 +136,10 @@ export function OverviewPage() {
           detail={byType[0] ? `most common: ${typeLabel(byType[0][0])}` : undefined} />
         <StatTile label="Scored" value={scored.length}
           detail={scored.length ? 'impact / effort via LLM' : 'run score or full pipeline'} />
-        <StatTile label="Fixes verified" value={fixList.length ? `${verified}/${fixList.length}` : '—'}
+        <StatTile label="Fixes verified"
+          value={fixList.length
+            ? <><AnimatedNumber value={verified} />/<AnimatedNumber value={fixList.length} /></>
+            : '—'}
           detail={fixList.length ? 'tests pass, not rejected' : 'run the full pipeline'} />
       </div>
 
