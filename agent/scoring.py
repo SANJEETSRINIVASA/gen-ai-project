@@ -62,7 +62,8 @@ You will be given a JSON array of findings, each with supporting signals (determ
 fan-in, churn, and retrieved coding standards). For EACH finding, output one object with this exact
 shape: {"id": "<the finding's id, copied exactly>", "impact": <int 1-5>, "effort": <int 1-5>,
 "justification": "<one or two sentences>"}
-Output ONLY a JSON array of these objects, one per input finding, in the same order, and nothing else.
+Output ONLY a JSON object of the form {"results": [<one of the above objects per input finding,
+in the same order>]}, and nothing else.
 impact: how much this debt hurts the codebase if left alone (bugs risk, blast radius, churn hot-spot).
 effort: how much work fixing it will take (1 = trivial rename/extract, 5 = risky architectural change).
 Be terse and concrete in each justification -- reference the actual metric numbers you were given."""
@@ -160,7 +161,7 @@ def _llm_score_batch(findings: List[Finding], contexts: List[Dict]) -> List[Scor
             {"role": "user", "content": json.dumps(contexts)},
         ],
     )
-    by_id = {p["id"]: p for p in parsed}
+    by_id = {p["id"]: p for p in parsed["results"]}
 
     results = []
     for finding in findings:
