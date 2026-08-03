@@ -75,8 +75,11 @@ def _indirectly_covered(repo_root: str, rel_path: str, symbol: str, test_source:
         return False
 
     module_name = os.path.splitext(os.path.basename(rel_path))[0]
-    test_tree = ast.parse(test_source, filename=rel_path)
-    source_tree = ast.parse(source, filename=rel_path)
+    try:
+        test_tree = ast.parse(test_source, filename=rel_path)
+        source_tree = ast.parse(source, filename=rel_path)
+    except SyntaxError:
+        return False
     test_call_names = _call_names(test_tree)
     source_call_names = _call_names(source_tree)
 

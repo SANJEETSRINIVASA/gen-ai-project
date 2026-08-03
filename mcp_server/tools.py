@@ -38,7 +38,6 @@ class NoDiffCachedError(Exception):
 # without any extra plumbing. See run_tests()'s docstring for why this
 # cache exists at all (it isn't just an optimization).
 _DIFF_CACHE: Dict[str, str] = {}
-_SANDBOX_ROOTS: Dict[str, str] = {}
 
 
 def _safe_path(repo_root: str, rel_path: str) -> str:
@@ -50,13 +49,19 @@ def _safe_path(repo_root: str, rel_path: str) -> str:
 
 
 def _sandbox_root(repo_root: str) -> str:
+    """Returns a fresh, pristine copy of repo_root every time it's called.
+
+    Deliberately re-copies rather than reusing a cached sandbox: propose_fix
+    and run_tests each call this once per finding (and again on every retry
+    of the same finding), and a stale sandbox would carry over whatever a
+    previous finding's or attempt's applied diff left behind -- so a later
+    finding's fix would be proposed/tested against already-mutated source
+    instead of the real repo state."""
     repo_root = os.path.abspath(repo_root)
-    if repo_root in _SANDBOX_ROOTS:
-        return _SANDBOX_ROOTS[repo_root]
     sandbox = os.path.join(repo_root, ".code_debt", "sandbox")
-    if not os.path.exists(sandbox):
-        shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git", ".code_debt"))
-    _SANDBOX_ROOTS[repo_root] = sandbox
+    if os.path.exists(sandbox):
+        shutil.rmtree(sandbox)
+    shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git", ".code_debt"))
     return sandbox
 
 
