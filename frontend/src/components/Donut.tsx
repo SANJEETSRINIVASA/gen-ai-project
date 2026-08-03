@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AnimatedNumber } from './ui'
 
 export interface DonutSegment {
   label: string
@@ -66,7 +67,7 @@ export function Donut({ segments, caption }: { segments: DonutSegment[]; caption
         ))}
         <text x={cx} y={cy - 4} textAnchor="middle"
           style={{ fill: 'var(--text-primary)', fontSize: 28, fontWeight: 600 }}>
-          {active ? active.value : total}
+          {active ? active.value : <AnimatedNumber value={total} />}
         </text>
         <text x={cx} y={cy + 16} textAnchor="middle"
           style={{ fill: 'var(--text-muted)', fontSize: 11 }}>
