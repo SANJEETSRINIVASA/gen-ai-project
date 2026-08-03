@@ -82,6 +82,27 @@ python main.py run -o roadmap.md    # full agentic pass -> roadmap
 python main.py eval                 # precision/recall vs. planted debt (no API key needed)
 ```
 
+## Web dashboard (localhost)
+
+An interactive UI over the same pipeline: overview charts, a filterable
+findings explorer with code snippets, the roadmap as a tiered board, a
+diff viewer for proposed fixes, and a run panel that triggers
+scan/score/run/eval with live-streamed logs.
+
+```bash
+pip install -e ".[web]"             # fastapi + uvicorn
+uvicorn server.app:app --port 8000  # backend (terminal 1)
+
+cd frontend
+npm install
+npm run dev                         # frontend (terminal 2) -> http://localhost:5173
+```
+
+The Vite dev server proxies `/api` to the backend on port 8000. Pipeline
+runs started from the UI write their artifacts to `<repo>/.code_debt/`
+(`findings.json`, `scored.json`, `fixes.json`, `roadmap.md`), which is
+also where the dashboard reads from.
+
 ## Build order / status
 
 - ✅ **Phase 1** `analyzers/` — `scan` produces real findings (complexity,
