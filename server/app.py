@@ -336,6 +336,65 @@ def get_roadmap(repo: str = Query(...)):
     return {"markdown": None, "path": None}
 
 
+class ApplyFixRequest(BaseModel):
+    repo: str
+    finding_id: str
+
+
+@app.post("/api/fixes/apply")
+def apply_fix(req: ApplyFixRequest):
+    """Apply one verified fix diff to the real repo. All-or-nothing: plain
+    `git apply` validates the entire patch before touching any file."""
+    root = _repo_root(req.repo)
+    fixes_path = os.path.join(root, ".code_debt", "fixes.json")
+    if not os.path.isfile(fixes_path):
+        raise HTTPException(404, "no fixes.json for this repo — run the full pipeline first")
+    with open(fixes_path, encoding="utf-8") as f:
+        fixes = json.load(f)
+
+    fix = fixes.get(req.finding_id)
+    if not fix:
+        raise HTTPException(404, f"no fix recorded for finding '{req.finding_id}'")
+    if fix.get("applied_to_repo"):
+        raise HTTPException(409, "this fix was already applied to the repo")
+    if not fix.get("diff"):
+        raise HTTPException(400, "this fix has no diff to apply")
+    # mirror agent/roadmap.py::_rejected — a reviewer-rejected fix is never
+    # applied, no matter what the mechanical signals say
+    rejected = (not fix.get("retry_used")
+                and (fix.get("review") or {}).get("verdict") == "reject")
+    if rejected:
+        raise HTTPException(400, "the reviewer rejected this fix — refusing to apply it")
+    if not fix.get("tests_passed"):
+        raise HTTPException(400, "only fixes whose sandbox tests passed can be applied")
+
+    diff_text = fix["diff"]
+    diff_path = os.path.join(root, ".code_debt", "_apply.diff")
+    # newline="" matters on Windows: text-mode writes would turn \n into \r\n
+    # and corrupt the patch against LF source files (same fix as fixgen.py)
+    with open(diff_path, "w", encoding="utf-8", newline="") as f:
+        f.write(diff_text if diff_text.endswith("\n") else diff_text + "\n")
+    try:
+        apply_cmd = (["git", "apply", "--whitespace=fix", diff_path]
+                     if shutil.which("git") else ["patch", "-p1", "-i", diff_path])
+        proc = subprocess.run(apply_cmd, cwd=root, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=60)
+        log = f"$ {' '.join(apply_cmd)}\n{proc.stdout}\n{proc.stderr}".strip()
+        if proc.returncode != 0:
+            raise HTTPException(422, f"patch did not apply cleanly:\n{log}")
+    finally:
+        try:
+            os.remove(diff_path)
+        except OSError:
+            pass
+
+    fix["applied_to_repo"] = True
+    fix["applied_at"] = time.time()
+    with open(fixes_path, "w", encoding="utf-8") as f:
+        json.dump(fixes, f, indent=2)
+    return {"ok": True, "log": log}
+
+
 @app.get("/api/data/snippet")
 def get_snippet(repo: str = Query(...), path: str = Query(...),
                 start: int = Query(1, ge=1), end: int = Query(1, ge=1)):

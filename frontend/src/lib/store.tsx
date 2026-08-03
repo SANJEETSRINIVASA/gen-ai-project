@@ -52,7 +52,9 @@ interface RepoState {
 const RepoCtx = createContext<RepoState | null>(null)
 
 export function RepoProvider({ children }: { children: ReactNode }) {
-  const [repo, setRepoState] = useState(() => localStorage.getItem('cdc-repo') ?? '')
+  const [repo, setRepoState] = useState(() =>
+    new URLSearchParams(window.location.search).get('repo')
+    ?? localStorage.getItem('cdc-repo') ?? '')
   const [suggestions, setSuggestions] = useState<RepoSuggestion[]>([])
   const [info, setInfo] = useState<RepoInfo | null>(null)
   const [findings, setFindings] = useState<Finding[]>([])

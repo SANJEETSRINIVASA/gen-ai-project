@@ -47,6 +47,19 @@ export const api = {
     return res.json()
   },
 
+  applyFix: async (repo: string, findingId: string): Promise<{ ok: boolean; log: string }> => {
+    const res = await fetch('/api/fixes/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repo, finding_id: findingId }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => null)
+      throw new Error(err?.detail ?? `${res.status} ${res.statusText}`)
+    }
+    return res.json()
+  },
+
   uploadRepo: async (
     items: { file: File; path: string }[],
     name = '',
