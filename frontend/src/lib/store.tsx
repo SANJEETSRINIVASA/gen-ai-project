@@ -38,6 +38,7 @@ interface RepoState {
   repo: string
   setRepo: (path: string) => void
   suggestions: RepoSuggestion[]
+  reloadRepos: () => void
   info: RepoInfo | null
   findings: Finding[]
   scored: ScoredFinding[]
@@ -69,13 +70,15 @@ export function RepoProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setTick(t => t + 1), [])
 
-  useEffect(() => {
+  const reloadRepos = useCallback(() => {
     api.repos().then(s => {
       setSuggestions(s)
       // default to the first suggested repo on first launch
       setRepoState(cur => cur || (s[0]?.path ?? ''))
     }).catch(() => {})
   }, [])
+
+  useEffect(() => { reloadRepos() }, [reloadRepos])
 
   useEffect(() => {
     if (!repo) return
@@ -104,9 +107,9 @@ export function RepoProvider({ children }: { children: ReactNode }) {
   }, [repo, tick])
 
   const value = useMemo(() => ({
-    repo, setRepo, suggestions, info, findings, scored, fixes, roadmapMd,
+    repo, setRepo, suggestions, reloadRepos, info, findings, scored, fixes, roadmapMd,
     loading, error, refresh,
-  }), [repo, setRepo, suggestions, info, findings, scored, fixes, roadmapMd, loading, error, refresh])
+  }), [repo, setRepo, suggestions, reloadRepos, info, findings, scored, fixes, roadmapMd, loading, error, refresh])
 
   return <RepoCtx.Provider value={value}>{children}</RepoCtx.Provider>
 }

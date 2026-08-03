@@ -32,14 +32,32 @@ export const api = {
   jobs: () => get<Job[]>('/api/jobs'),
   job: (id: number) => get<Job>(`/api/jobs/${id}`),
   createJob: async (body: {
-    command: string; repo: string; top_n?: number; no_fixes?: boolean;
-    no_rag?: boolean; strategy?: string; transport?: string
+    command: string; repo?: string; url?: string; top_n?: number;
+    no_fixes?: boolean; no_rag?: boolean; strategy?: string; transport?: string
   }): Promise<Job> => {
     const res = await fetch('/api/jobs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
+    if (!res.ok) {
+      const err = await res.json().catch(() => null)
+      throw new Error(err?.detail ?? `${res.status} ${res.statusText}`)
+    }
+    return res.json()
+  },
+
+  uploadRepo: async (
+    items: { file: File; path: string }[],
+    name = '',
+  ): Promise<{ path: string; files: number }> => {
+    const form = new FormData()
+    for (const { file, path } of items) {
+      form.append('files', file, file.name)
+      form.append('paths', path)
+    }
+    form.append('name', name)
+    const res = await fetch('/api/repos/upload', { method: 'POST', body: form })
     if (!res.ok) {
       const err = await res.json().catch(() => null)
       throw new Error(err?.detail ?? `${res.status} ${res.statusText}`)

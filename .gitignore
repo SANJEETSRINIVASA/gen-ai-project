@@ -4,3 +4,6 @@ __pycache__/
 *.egg-info/
 
 .venv/
+
+# repos added via the web UI (clone-from-URL / folder upload)
+.code_debt_workspace/

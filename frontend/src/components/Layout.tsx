@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useRepo, useTheme } from '../lib/store'
+import { AddRepoModal } from './AddRepoModal'
 import { Spinner } from './ui'
 
 const NAV = [
@@ -15,6 +16,7 @@ function RepoPicker() {
   const { repo, setRepo, suggestions, info, loading } = useRepo()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  const [adding, setAdding] = useState(false)
 
   const commit = () => {
     if (draft.trim()) setRepo(draft.trim())
@@ -40,6 +42,7 @@ function RepoPicker() {
           value={suggestions.some(s => s.path === repo) ? repo : '__custom__'}
           onChange={e => {
             if (e.target.value === '__edit__') { setDraft(repo); setEditing(true) }
+            else if (e.target.value === '__add__') setAdding(true)
             else setRepo(e.target.value)
           }}
         >
@@ -50,8 +53,10 @@ function RepoPicker() {
             <option value="__custom__">{repo}</option>
           )}
           <option value="__edit__">Custom path…</option>
+          <option value="__add__">Add repo (clone / upload)…</option>
         </select>
       )}
+      {adding && <AddRepoModal onClose={() => setAdding(false)} />}
       {loading
         ? <Spinner />
         : info && (
