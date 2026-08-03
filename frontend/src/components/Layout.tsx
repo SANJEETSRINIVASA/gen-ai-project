@@ -1,14 +1,18 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useRepo, useTheme } from '../lib/store'
 import { RepoSwitcher } from './RepoSwitcher'
+import {
+  GridIcon, HomeIcon, ListIcon, LogoIcon, MapIcon, MoonIcon, PlayIcon,
+  SunIcon, WrenchIcon,
+} from './icons'
 
 const NAV = [
-  { to: '/', label: 'Home', icon: '⌂' },
-  { to: '/overview', label: 'Overview', icon: '◧' },
-  { to: '/findings', label: 'Findings', icon: '≣' },
-  { to: '/roadmap', label: 'Roadmap', icon: '⇗' },
-  { to: '/fixes', label: 'Fix review', icon: '⌥' },
-  { to: '/run', label: 'Run pipeline', icon: '▶' },
+  { to: '/', label: 'Home', Icon: HomeIcon },
+  { to: '/overview', label: 'Overview', Icon: GridIcon },
+  { to: '/findings', label: 'Findings', Icon: ListIcon },
+  { to: '/roadmap', label: 'Roadmap', Icon: MapIcon },
+  { to: '/fixes', label: 'Fix review', Icon: WrenchIcon },
+  { to: '/run', label: 'Run pipeline', Icon: PlayIcon },
 ]
 
 export function Layout() {
@@ -22,9 +26,9 @@ export function Layout() {
       <aside className="fixed inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-edge bg-surface px-3 py-5">
         <div className="mb-5 flex items-center gap-2.5 px-2">
           <span aria-hidden
-            className="flex size-8 items-center justify-center rounded-lg text-base text-white"
+            className="flex size-8 items-center justify-center rounded-lg text-white"
             style={{ background: 'var(--series-1)' }}>
-            ⌁
+            <LogoIcon />
           </span>
           <div>
             <div className="text-sm font-semibold leading-tight text-ink">Code Debt Collector</div>
@@ -36,20 +40,25 @@ export function Layout() {
 
         <nav className="mt-5 flex flex-col gap-0.5">
           <p className="px-3 pb-1.5 text-xs font-medium uppercase tracking-wider text-ink-3">Views</p>
-          {NAV.map(item => (
+          {NAV.map(({ to, label, Icon }) => (
             <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
+              key={to}
+              to={to}
+              end={to === '/'}
               className={({ isActive }) =>
-                `flex h-9 items-center gap-2.5 rounded-lg border-l-2 px-3 text-sm transition-colors duration-200 ${
+                `group flex h-9 items-center gap-2.5 rounded-lg border-l-2 px-3 text-sm transition-colors duration-200 ${
                   isActive
                     ? 'border-[var(--series-1)] bg-page font-medium text-ink'
                     : 'border-transparent text-ink-2 hover:bg-page hover:text-ink'
                 }`}
             >
-              <span aria-hidden className="w-4 text-center text-ink-3">{item.icon}</span>
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  <Icon style={isActive ? { color: 'var(--series-1)' } : undefined}
+                    className={isActive ? '' : 'text-ink-3 group-hover:text-ink-2'} />
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -58,7 +67,7 @@ export function Layout() {
           onClick={toggle}
           className="mt-auto flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm text-ink-2 transition-colors duration-200 hover:bg-page hover:text-ink"
         >
-          <span aria-hidden className="w-4 text-center">{theme === 'dark' ? '☀' : '☾'}</span>
+          {theme === 'dark' ? <SunIcon className="text-ink-3" /> : <MoonIcon className="text-ink-3" />}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
       </aside>
