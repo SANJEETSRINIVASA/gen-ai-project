@@ -2,12 +2,19 @@
 agent/orchestrator.py
 
 Phase 5: the agentic loop. An LLM (see agent/llm_client.py; Groq's hosted
-Llama models by default) is given the 6 MCP tools (schemas from
-mcp_server/tools.py) and, for each top-ranked finding, is free to call
-read_finding / read_file_snippet / get_standards / search_codebase /
-propose_fix / run_tests in whatever order it wants, self-verifying its
-own fix before moving on, until it either confirms a passing fix or gives
-up and reports why.
+Llama models by default) is given 3 of the 6 MCP tools (schemas from
+mcp_server/tools.py) -- search_codebase / propose_fix / run_tests -- and,
+for each top-ranked finding, is free to call them in whatever order it
+wants, self-verifying its own fix before moving on, until it either
+confirms a passing fix or gives up and reports why.
+
+The other 3 tools (read_finding, read_file_snippet, get_standards) are
+deterministic given the finding -- there's no judgment call in fetching
+them, so making the model spend a separate LLM turn on each was pure
+round-trip overhead. _build_context_message() below fetches them once,
+up front, and inlines them into the initial user message instead (still
+exposed as real MCP tools on the server for protocol compatibility /
+external clients, just not offered to this loop's model).
 
 Two tool-execution transports, selected by `run(..., transport=...)`
 (`python main.py run --transport {in-process,mcp}`):
@@ -43,24 +50,53 @@ from agent import roadmap as roadmap_mod
 from agent import planner
 from mcp_server import tools as mcp_tools
 
-# was 8; a good fix (inspect -> propose_fix -> run_tests -> summary) rarely needs more, so the extra
-# turns mostly burned LLM calls on findings the model had already given up on. Override per-run with
+# was 8, then 5; now that the finding/snippet/standards are pre-loaded into the first message
+# (see _build_context_message) instead of costing their own discovery turns, propose_fix -> run_tests
+# -> summary rarely needs more than 3-4 turns even with one failed-test retry. Override per-run with
 # the MAX_TOOL_TURNS env var.
-MAX_TOOL_TURNS = int(os.environ.get("MAX_TOOL_TURNS", "5"))
+MAX_TOOL_TURNS = int(os.environ.get("MAX_TOOL_TURNS", "4"))
 MAX_TOOL_RETRIES = 3  # Groq/Llama occasionally emits a malformed tool call; resample before giving up
 
-AGENT_SYSTEM_PROMPT = """You are an autonomous refactoring agent. You've been given one technical-debt
-finding to resolve. You have tools to inspect the finding, read the surrounding code, retrieve coding
-standards, search the codebase for related usages, propose a fix, and run the test suite against that
-fix in a sandbox.
+# The only tools actually offered to the model in this loop -- read_finding, read_file_snippet, and
+# get_standards are deliberately left out here since _build_context_message() already inlines their
+# results into the first message (see module docstring).
+AGENT_TOOL_NAMES = {"search_codebase", "propose_fix", "run_tests"}
 
-Work the tools in whatever order makes sense, but always call `propose_fix` before `run_tests`, and
-always call `run_tests` to self-verify before concluding. run_tests takes the same finding_id you
-already have -- it automatically applies whatever you most recently proposed for that finding; you
-never need to pass diff text yourself. If tests fail, you may call `propose_fix` again with what you
-learned (mention the failure in your next message) up to a couple of times.
+AGENT_SYSTEM_PROMPT = """You are an autonomous refactoring agent. You've been given one technical-debt
+finding to resolve, along with its code snippet and applicable coding standards already inlined below
+-- you don't need to fetch them yourself. You have tools to search the codebase for related usages,
+propose a fix, and run the test suite against that fix in a sandbox.
+
+Always call `propose_fix` before `run_tests`, and always call `run_tests` to self-verify before
+concluding. run_tests takes the same finding_id you already have -- it automatically applies
+whatever you most recently proposed for that finding; you never need to pass diff text yourself.
+If tests fail, you may call `propose_fix` again with what you learned (mention the failure in your
+next message) up to a couple of times.
 When you're done, reply with a final plain-text summary (no more tool calls) starting with either
 "RESOLVED:" or "UNRESOLVED:" followed by one sentence explaining the outcome."""
+
+
+def _build_context_message(repo_root: str, finding: Finding) -> str:
+    """Pre-fetches what read_finding/read_file_snippet/get_standards would otherwise cost up to
+    3 separate LLM turns to retrieve one at a time. All three are fully deterministic given the
+    finding (the snippet's range and the standards lookup are keyed only on fields already on
+    `finding`), so inlining them here skips no judgment call -- the model sees the exact same
+    information, just without paying a round-trip for it."""
+    try:
+        snippet = mcp_tools.read_file_snippet(repo_root, finding.file, finding.line_start, finding.line_end)
+    except Exception as e:  # noqa: BLE001 -- surface as text rather than aborting the finding
+        snippet = f"(could not read snippet: {e})"
+    try:
+        standards = mcp_tools.get_standards(finding.type, repo_root=repo_root)
+    except Exception as e:  # noqa: BLE001
+        standards = f"(could not retrieve standards: {e})"
+    return (
+        f"Resolve this finding: {json.dumps(finding.to_dict())}\n\n"
+        f"--- Code snippet ({finding.file}:{finding.line_start}-{finding.line_end}) ---\n"
+        f"{snippet}\n\n"
+        f"--- Coding standards for '{finding.type}' ---\n"
+        f"{standards}"
+    )
 
 
 def _execute_tool(repo_root: str, findings_path: str, name: str, tool_input: Dict):
@@ -117,11 +153,11 @@ def resolve_finding(repo_root: str, findings_path: str, sf: ScoredFinding,
     proposer-critic loop without adding a second review call."""
     if latencies is None:
         latencies = {}
-    tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
+    tools = llm_client.to_openai_tools([t for t in mcp_tools.TOOL_SCHEMAS if t["name"] in AGENT_TOOL_NAMES])
 
     messages = [
         {"role": "system", "content": system_prompt},
-        {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
+        {"role": "user", "content": _build_context_message(repo_root, sf.finding)},
     ]
     if retry_note:
         messages.append({"role": "user", "content": retry_note})
@@ -428,7 +464,7 @@ async def _call_tool_mcp(session, name: str, tool_input: Dict, latencies: Dict[s
     return _normalize_mcp_content(result)
 
 
-async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, List[float]],
+async def _resolve_finding_mcp(session, repo_root: str, sf: ScoredFinding, latencies: Dict[str, List[float]],
                                 system_prompt: str = AGENT_SYSTEM_PROMPT,
                                 retry_note: Optional[str] = None,
                                 model: Optional[str] = None) -> Dict:
@@ -444,11 +480,11 @@ async def _resolve_finding_mcp(session, sf: ScoredFinding, latencies: Dict[str, 
     `retry_note`: same reviewer-feedback-as-extra-message mechanism as
     resolve_finding()'s -- the one capped retry works identically on both
     transports."""
-    tools = llm_client.to_openai_tools(mcp_tools.TOOL_SCHEMAS)
+    tools = llm_client.to_openai_tools([t for t in mcp_tools.TOOL_SCHEMAS if t["name"] in AGENT_TOOL_NAMES])
 
     messages = [
         {"role": "system", "content": system_prompt},
-        {"role": "user", "content": f"Resolve this finding: {json.dumps(sf.finding.to_dict())}"},
+        {"role": "user", "content": _build_context_message(repo_root, sf.finding)},
     ]
     if retry_note:
         messages.append({"role": "user", "content": retry_note})
@@ -557,7 +593,7 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
                     prompt, agent_name, reason = AGENT_SYSTEM_PROMPT, None, None
                     review_this, spec_name = False, None
                 try:
-                    result = await _resolve_finding_mcp(session, sf, latencies, system_prompt=prompt)
+                    result = await _resolve_finding_mcp(session, repo_root, sf, latencies, system_prompt=prompt)
                 except llm_client.RateLimitExhausted as e:
                     fixes[sf.finding.id] = {
                         "applied": False, "tests_passed": None, "diff": None,
@@ -592,7 +628,7 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
                             # a 429 on the retry hard-stops the run, it doesn't thrash.
                             try:
                                 retry_result = await _resolve_finding_mcp(
-                                    session, sf, latencies, system_prompt=prompt,
+                                    session, repo_root, sf, latencies, system_prompt=prompt,
                                     retry_note=_retry_prompt(verdict),
                                 )
                             except llm_client.RateLimitExhausted as e:

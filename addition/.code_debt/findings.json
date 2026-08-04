@@ -13,7 +13,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-4e35c7b7a0"
+    "id": "high_complexity-6951bd38d0"
   },
   {
     "type": "long_function",
@@ -28,7 +28,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-abc835e20d"
+    "id": "long_function-e7ba0642bb"
   },
   {
     "type": "missing_tests",
@@ -40,9 +40,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-bda3205ebf"
+    "id": "missing_tests-63d9070b3b"
   },
   {
     "type": "missing_tests",
@@ -54,9 +54,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-b9a28f7a9f"
+    "id": "missing_tests-807a327de8"
   },
   {
     "type": "missing_tests",
@@ -68,9 +68,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-c2bfb19cee"
+    "id": "missing_tests-2c728a510d"
   },
   {
     "type": "long_parameter_list",
@@ -85,7 +85,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-5880c26628"
+    "id": "long_parameter_list-fc594d3a23"
   },
   {
     "type": "missing_docstring",
@@ -99,7 +99,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-4715d26543"
+    "id": "missing_docstring-95e357d446"
   },
   {
     "type": "missing_docstring",
@@ -113,7 +113,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-0ba2ab970d"
+    "id": "missing_docstring-eaaa811183"
   },
   {
     "type": "missing_docstring",
@@ -127,7 +127,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-6f818af7c4"
+    "id": "missing_docstring-951699bc88"
   },
   {
     "type": "magic_number",
@@ -141,7 +141,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c0f229e2ae"
+    "id": "magic_number-9a3d043181"
   },
   {
     "type": "magic_number",
@@ -155,7 +155,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-781422047b"
+    "id": "magic_number-2d98d19c97"
   },
   {
     "type": "magic_number",
@@ -169,7 +169,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-ae94366d7e"
+    "id": "magic_number-5b94cc73a6"
   },
   {
     "type": "high_complexity",
@@ -185,7 +185,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-dde4d0b95d"
+    "id": "high_complexity-5b5e22521b"
   },
   {
     "type": "long_function",
@@ -200,7 +200,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-ccf1930d37"
+    "id": "long_function-6577bdf273"
   },
   {
     "type": "missing_tests",
@@ -212,9 +212,9 @@
     "metric": {
       "has_test_file": true
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-663852dba3"
+    "id": "missing_tests-7905d157d2"
   },
   {
     "type": "missing_tests",
@@ -226,9 +226,9 @@
     "metric": {
       "has_test_file": true
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-11bd493677"
+    "id": "missing_tests-1b54a90631"
   },
   {
     "type": "long_parameter_list",
@@ -243,7 +243,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-ad5d492c96"
+    "id": "long_parameter_list-6caa7cbd47"
   },
   {
     "type": "missing_docstring",
@@ -257,7 +257,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-2650fedd5a"
+    "id": "missing_docstring-124ff72dfb"
   },
   {
     "type": "missing_docstring",
@@ -271,7 +271,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-e32e468f3c"
+    "id": "missing_docstring-13469c1221"
   },
   {
     "type": "missing_docstring",
@@ -285,7 +285,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-0befd828c3"
+    "id": "missing_docstring-a5c0b48820"
   },
   {
     "type": "magic_number",
@@ -299,7 +299,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f92e96b5d2"
+    "id": "magic_number-70ca847582"
   },
   {
     "type": "magic_number",
@@ -313,7 +313,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-69515a7de2"
+    "id": "magic_number-0b05ab0d29"
   },
   {
     "type": "magic_number",
@@ -327,7 +327,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-d06f0ba4d0"
+    "id": "magic_number-d110aca9e8"
   },
   {
     "type": "magic_number",
@@ -341,7 +341,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-50eafc809c"
+    "id": "magic_number-2ce814516b"
   },
   {
     "type": "magic_number",
@@ -355,7 +355,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-06000b38ee"
+    "id": "magic_number-b35afc08f9"
   },
   {
     "type": "magic_number",
@@ -369,7 +369,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f8ab34ec89"
+    "id": "magic_number-dfd37bac76"
   },
   {
     "type": "magic_number",
@@ -383,7 +383,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c227eab3ef"
+    "id": "magic_number-b171278363"
   },
   {
     "type": "magic_number",
@@ -397,7 +397,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-fdb39819c0"
+    "id": "magic_number-e9a49b3780"
   },
   {
     "type": "magic_number",
@@ -411,7 +411,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-ecc8ed0ae3"
+    "id": "magic_number-b06c37b3ec"
   },
   {
     "type": "magic_number",
@@ -425,7 +425,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-335afaf935"
+    "id": "magic_number-0726c76d89"
   },
   {
     "type": "magic_number",
@@ -439,7 +439,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-23b1c57ed1"
+    "id": "magic_number-95d05e3405"
   },
   {
     "type": "high_complexity",
@@ -455,7 +455,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-515a83c73d"
+    "id": "high_complexity-31a6be7dd7"
   },
   {
     "type": "long_function",
@@ -470,7 +470,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-f328f0886f"
+    "id": "long_function-33e17c78af"
   },
   {
     "type": "missing_tests",
@@ -482,9 +482,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-f1d16f6ea3"
+    "id": "missing_tests-da08053b42"
   },
   {
     "type": "missing_tests",
@@ -496,9 +496,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-1b074caf2c"
+    "id": "missing_tests-dceefee561"
   },
   {
     "type": "missing_tests",
@@ -510,9 +510,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-609bd79bed"
+    "id": "missing_tests-ecc2570ac1"
   },
   {
     "type": "long_parameter_list",
@@ -527,7 +527,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-b6eb8285c7"
+    "id": "long_parameter_list-d603f73897"
   },
   {
     "type": "missing_docstring",
@@ -541,7 +541,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-81f045bc62"
+    "id": "missing_docstring-bdf34ab36e"
   },
   {
     "type": "missing_docstring",
@@ -555,7 +555,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-98c73581c6"
+    "id": "missing_docstring-f133c138a9"
   },
   {
     "type": "missing_docstring",
@@ -569,7 +569,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-307f98de91"
+    "id": "missing_docstring-781f5353f0"
   },
   {
     "type": "magic_number",
@@ -583,7 +583,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-75531b3274"
+    "id": "magic_number-6f31c1d60f"
   },
   {
     "type": "magic_number",
@@ -597,7 +597,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-06665e4f8e"
+    "id": "magic_number-09f0bb8519"
   },
   {
     "type": "magic_number",
@@ -611,7 +611,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-42cbc6d67e"
+    "id": "magic_number-547a19eebb"
   },
   {
     "type": "magic_number",
@@ -625,7 +625,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c90b9f161a"
+    "id": "magic_number-11658f9db5"
   },
   {
     "type": "magic_number",
@@ -639,7 +639,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c90b9f161a"
+    "id": "magic_number-12f2e3c743"
   },
   {
     "type": "magic_number",
@@ -653,7 +653,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-82cccd8e70"
+    "id": "magic_number-c305721fe6"
   },
   {
     "type": "magic_number",
@@ -667,7 +667,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-da8fb46ddc"
+    "id": "magic_number-51df42df09"
   },
   {
     "type": "magic_number",
@@ -681,7 +681,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f2c55e9c21"
+    "id": "magic_number-64547d1453"
   },
   {
     "type": "magic_number",
@@ -695,7 +695,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f2c55e9c21"
+    "id": "magic_number-c16fedd0c3"
   },
   {
     "type": "magic_number",
@@ -709,7 +709,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-882d19e9d3"
+    "id": "magic_number-82bd4a2641"
   },
   {
     "type": "magic_number",
@@ -723,7 +723,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-2ddb0687e4"
+    "id": "magic_number-0e298d685b"
   },
   {
     "type": "magic_number",
@@ -737,7 +737,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-c5673227fe"
+    "id": "magic_number-ef70e648b2"
   },
   {
     "type": "magic_number",
@@ -751,7 +751,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-f47472618a"
+    "id": "magic_number-9cd664c0cc"
   },
   {
     "type": "magic_number",
@@ -765,7 +765,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-e65651f63d"
+    "id": "magic_number-beddd3162f"
   },
   {
     "type": "magic_number",
@@ -779,7 +779,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-e65651f63d"
+    "id": "magic_number-265a30fc5c"
   },
   {
     "type": "magic_number",
@@ -793,7 +793,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "magic_number-ef660a21b8"
+    "id": "magic_number-c53e20b1c3"
   },
   {
     "type": "high_complexity",
@@ -809,7 +809,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "high_complexity-5149a28dc6"
+    "id": "high_complexity-c868ce3a50"
   },
   {
     "type": "long_function",
@@ -824,7 +824,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_function-9d572d05e1"
+    "id": "long_function-d241a1309a"
   },
   {
     "type": "missing_tests",
@@ -836,9 +836,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-d458ad9bca"
+    "id": "missing_tests-65d111fcd6"
   },
   {
     "type": "missing_tests",
@@ -850,9 +850,9 @@
     "metric": {
       "has_test_file": false
     },
-    "evidence": null,
+    "evidence": "heuristic missing-tests finding preserved for downstream ranking",
     "severity": null,
-    "id": "missing_tests-d1b3ae80fa"
+    "id": "missing_tests-bc240ceb98"
   },
   {
     "type": "long_parameter_list",
@@ -867,7 +867,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "long_parameter_list-467e1f6596"
+    "id": "long_parameter_list-518ff7217c"
   },
   {
     "type": "missing_docstring",
@@ -881,7 +881,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-e46ee8adf7"
+    "id": "missing_docstring-64b1d968e8"
   },
   {
     "type": "missing_docstring",
@@ -895,7 +895,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-0dff2a3b19"
+    "id": "missing_docstring-3f74e8dfa2"
   },
   {
     "type": "missing_docstring",
@@ -909,7 +909,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-dce7784bc2"
+    "id": "missing_docstring-8d0b8678cf"
   },
   {
     "type": "missing_docstring",
@@ -923,7 +923,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-6964c486a8"
+    "id": "missing_docstring-ea7ca87298"
   },
   {
     "type": "missing_docstring",
@@ -937,7 +937,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-c0a15018b4"
+    "id": "missing_docstring-070cc94098"
   },
   {
     "type": "missing_docstring",
@@ -951,7 +951,7 @@
     },
     "evidence": null,
     "severity": null,
-    "id": "missing_docstring-babf3645d1"
+    "id": "missing_docstring-f35dfbb117"
   },
   {
     "type": "dead_code",
@@ -963,9 +963,9 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/mixed_ops.py, .code_debt/sandbox/src/decimal_add.py, src/mixed_ops.py",
     "severity": null,
-    "id": "dead_code-799da92125"
+    "id": "dead_code-8d4599c386"
   },
   {
     "type": "dead_code",
@@ -977,9 +977,9 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/decimal_add.py, src/decimal_add.py",
     "severity": null,
-    "id": "dead_code-357e2cb80f"
+    "id": "dead_code-46ee56397d"
   },
   {
     "type": "dead_code",
@@ -991,9 +991,9 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/float_add.py, src/float_add.py",
     "severity": null,
-    "id": "dead_code-0b889d09e7"
+    "id": "dead_code-4f38c4b1a5"
   },
   {
     "type": "dead_code",
@@ -1005,9 +1005,9 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/mixed_ops.py, .code_debt/sandbox/src/int_add.py, src/mixed_ops.py",
     "severity": null,
-    "id": "dead_code-ded9ac6cbd"
+    "id": "dead_code-4fcfef72cd"
   },
   {
     "type": "dead_code",
@@ -1019,9 +1019,9 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/int_add.py, src/int_add.py",
     "severity": null,
-    "id": "dead_code-9eef094bc1"
+    "id": "dead_code-3b1cf5f8cb"
   },
   {
     "type": "dead_code",
@@ -1033,9 +1033,9 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/mixed_ops.py, src/mixed_ops.py",
     "severity": null,
-    "id": "dead_code-30704f8c4b"
+    "id": "dead_code-800c97f00a"
   },
   {
     "type": "dead_code",
@@ -1047,8 +1047,8 @@
     "metric": {
       "references": 0
     },
-    "evidence": null,
+    "evidence": "found repository references in .code_debt/sandbox/src/mixed_ops.py, src/mixed_ops.py",
     "severity": null,
-    "id": "dead_code-764ff2a6db"
+    "id": "dead_code-4367b3a9bf"
   }
 ]
