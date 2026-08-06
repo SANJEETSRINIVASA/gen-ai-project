@@ -83,6 +83,11 @@ export interface FixPreview {
   modified: string
 }
 
+export interface FileContent {
+  path: string
+  content: string
+}
+
 export type Tier = 'do-now' | 'plan' | 'backlog'
 
 /* Mirrors agent/roadmap.py::_tier */

@@ -242,11 +242,24 @@ def update_fix_from_edit(repo_root: str, existing_diff: str, edited_content: str
     match = _DIFF_PATH_RE.search(existing_diff)
     if not match:
         raise ValueError("diff has no '--- a/<path>' header")
-    rel_path = match.group(1)
+    return create_fix_from_edit(repo_root, match.group(1), edited_content,
+                                test_command=test_command)
 
+
+def create_fix_from_edit(repo_root: str, rel_path: str, edited_content: str,
+                         test_command: Optional[list] = None) -> Dict:
+    """Builds and verifies a fix directly from a human edit of a file -- no
+    pre-existing LLM diff required, which is what the web UI's editor tab
+    needs for findings below the pipeline's --top-n cutoff. The diff is
+    computed against the file as it exists on disk right now, then earns the
+    same sandboxed apply-and-test proof as a model-proposed fix.
+    Returns {"path", "diff", "applied", "tests_passed", "log"}; an edit
+    identical to the on-disk file comes back with an empty diff."""
     full_path = os.path.realpath(os.path.join(repo_root, rel_path))
     if not full_path.startswith(os.path.realpath(repo_root) + os.sep):
-        raise ValueError("diff path escapes repo root")
+        raise ValueError("path escapes repo root")
+    if not os.path.isfile(full_path):
+        raise ValueError(f"no such file: {rel_path}")
     with open(full_path, encoding="utf-8") as f:
         original = f.read()
 

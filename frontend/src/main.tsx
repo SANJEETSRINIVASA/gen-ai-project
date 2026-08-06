@@ -11,6 +11,7 @@ import { OverviewPage } from './pages/Overview'
 import { FindingsPage } from './pages/Findings'
 import { RoadmapPage } from './pages/Roadmap'
 import { FixesPage } from './pages/Fixes'
+import { EditorPage } from './pages/Editor'
 import { RunPage } from './pages/Run'
 
 const router = createBrowserRouter([
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
       { path: '/findings', element: <FindingsPage /> },
       { path: '/roadmap', element: <RoadmapPage /> },
       { path: '/fixes', element: <FixesPage /> },
+      { path: '/editor', element: <EditorPage /> },
       { path: '/run', element: <RunPage /> },
     ],
   },

@@ -20,6 +20,34 @@ export function languageFromPath(path: string): string {
   return LANG_BY_EXT[ext] ?? 'plaintext'
 }
 
+const MIN_PANE_RATIO = 0.2
+
+interface SashLayoutInternals {
+  _sashLayout?: {
+    sashLeft?: { get(): number; set(value: number, tx: undefined): void }
+  }
+}
+
+/** Keep each side of a split diff editor at ≥ 20% of its width. Monaco's own
+   sash clamp stops at a fixed 100px — on a wide screen that leaves a sliver
+   that reads as "one side completely covers the other". Snaps the sash back
+   whenever a drag crosses the line. Reaches into the widget's internal
+   SashLayout (fine for the pinned monaco-editor version); if a future rename
+   hides it, monaco's built-in 100px clamp is the graceful fallback. */
+export function clampDiffSash(editor: monaco.editor.IStandaloneDiffEditor) {
+  const sashLeft = (editor as unknown as SashLayoutInternals)._sashLayout?.sashLeft
+  if (!sashLeft) return
+  editor.getOriginalEditor().onDidLayoutChange(() => {
+    const total = editor.getContainerDomNode().clientWidth
+    if (total <= 0) return
+    const lo = total * MIN_PANE_RATIO
+    const hi = total * (1 - MIN_PANE_RATIO)
+    const left = sashLeft.get()
+    if (left < lo) sashLeft.set(lo, undefined)
+    else if (left > hi) sashLeft.set(hi, undefined)
+  })
+}
+
 /* Two Monaco themes mirroring index.css's light/dark tokens exactly (same
    hex values, alpha channels converted to hex suffixes) so the editor reads
    as part of the app rather than a bolted-on widget. */

@@ -2,8 +2,8 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useRepo, useTheme } from '../lib/store'
 import { RepoSwitcher } from './RepoSwitcher'
 import {
-  GridIcon, HomeIcon, ListIcon, LogoIcon, MapIcon, MoonIcon, PlayIcon,
-  SunIcon, WrenchIcon,
+  GridIcon, HomeIcon, ListIcon, LogoIcon, MapIcon, MoonIcon, PencilIcon,
+  PlayIcon, SunIcon, WrenchIcon,
 } from './icons'
 
 const NAV = [
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/findings', label: 'Findings', Icon: ListIcon },
   { to: '/roadmap', label: 'Roadmap', Icon: MapIcon },
   { to: '/fixes', label: 'Fix review', Icon: WrenchIcon },
+  { to: '/editor', label: 'Editor', Icon: PencilIcon },
   { to: '/run', label: 'Run pipeline', Icon: PlayIcon },
 ]
 

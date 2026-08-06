@@ -460,6 +460,65 @@ def update_fix(req: UpdateFixRequest):
     return fix
 
 
+class CreateFixRequest(BaseModel):
+    repo: str
+    finding_id: str
+    path: str
+    content: str
+
+
+@app.post("/api/fixes/create")
+def create_fix(req: CreateFixRequest):
+    """Record a hand-written fix for any finding -- the editor tab's save
+    path, for findings below the pipeline's --top-n cutoff that never got an
+    LLM diff. The edit is diffed against the file on disk and earns the same
+    sandboxed apply-and-test proof as a model-proposed fix. Overwrites any
+    existing entry for the finding (the diff changed, so its old verdicts --
+    review, applied_to_repo -- no longer describe this content)."""
+    root = _repo_root(req.repo)
+    try:
+        result = fixgen.create_fix_from_edit(root, req.path, req.content)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not result["diff"]:
+        raise HTTPException(400, "edited content is identical to the file on disk — nothing to save")
+
+    fixes_path = os.path.join(root, ".code_debt", "fixes.json")
+    fixes = {}
+    if os.path.isfile(fixes_path):
+        with open(fixes_path, encoding="utf-8") as f:
+            fixes = json.load(f)
+
+    fix = fixes.get(req.finding_id) or {"agent": "human"}
+    fix["diff"] = result["diff"]
+    fix["applied"] = result["applied"]
+    fix["tests_passed"] = result["tests_passed"]
+    fix["edited_by_user"] = True
+    fix["review"] = None
+    fix["error"] = None
+    fix["applied_to_repo"] = False
+    fixes[req.finding_id] = fix
+    os.makedirs(os.path.dirname(fixes_path), exist_ok=True)
+    with open(fixes_path, "w", encoding="utf-8") as f:
+        json.dump(fixes, f, indent=2)
+    return fix
+
+
+@app.get("/api/data/file")
+def get_file(repo: str = Query(...), path: str = Query(...)):
+    """Whole-file content for the editor tab. Unlike /api/data/snippet it
+    doesn't trim to the finding's neighborhood -- the editor diffs the whole
+    file, so it has to start from the whole file."""
+    root = _repo_root(repo)
+    full = os.path.realpath(os.path.join(root, path))
+    if not full.startswith(os.path.realpath(root) + os.sep):
+        raise HTTPException(400, "path escapes repo root")
+    if not os.path.isfile(full):
+        raise HTTPException(404, f"no such file: {path}")
+    with open(full, encoding="utf-8", errors="replace") as f:
+        return {"path": path, "content": f.read()}
+
+
 @app.get("/api/data/snippet")
 def get_snippet(repo: str = Query(...), path: str = Query(...),
                 start: int = Query(1, ge=1), end: int = Query(1, ge=1)):

@@ -1,5 +1,6 @@
 import type {
-  Finding, FixMap, FixPreview, FixResult, Job, RepoInfo, RepoSuggestion, ScoredFinding, Snippet,
+  FileContent, Finding, FixMap, FixPreview, FixResult, Job, RepoInfo, RepoSuggestion,
+  ScoredFinding, Snippet,
 } from './types'
 
 async function get<T>(url: string): Promise<T> {
@@ -30,6 +31,8 @@ export const api = {
     get<Snippet>(`/api/data/snippet?${q({ repo, path, start, end })}`),
   fixPreview: (repo: string, findingId: string) =>
     get<FixPreview>(`/api/data/fix_preview?${q({ repo, finding_id: findingId })}`),
+  fileContent: (repo: string, path: string) =>
+    get<FileContent>(`/api/data/file?${q({ repo, path })}`),
 
   jobs: () => get<Job[]>('/api/jobs'),
   job: (id: number) => get<Job>(`/api/jobs/${id}`),
@@ -54,6 +57,21 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ repo, finding_id: findingId }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => null)
+      throw new Error(err?.detail ?? `${res.status} ${res.statusText}`)
+    }
+    return res.json()
+  },
+
+  createFix: async (
+    repo: string, findingId: string, path: string, content: string,
+  ): Promise<FixResult> => {
+    const res = await fetch('/api/fixes/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repo, finding_id: findingId, path, content }),
     })
     if (!res.ok) {
       const err = await res.json().catch(() => null)

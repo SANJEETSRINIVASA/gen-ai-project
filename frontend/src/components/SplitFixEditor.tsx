@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DiffEditor, type DiffOnMount } from '@monaco-editor/react'
 import type * as monacoNs from 'monaco-editor'
 import { api } from '../lib/api'
-import { defineEditorThemes, languageFromPath } from '../lib/monaco'
+import { clampDiffSash, defineEditorThemes, languageFromPath } from '../lib/monaco'
 import { useTheme } from '../lib/store'
 import type { FixPreview, FixResult } from '../lib/types'
 import { DiffView } from './DiffView'
@@ -107,6 +107,7 @@ export function SplitFixEditor({ repo, findingId, diff, onSaved }: {
   }
 
   const handleMount: DiffOnMount = (editor, monacoInstance: typeof monacoNs) => {
+    clampDiffSash(editor)
     const modified = editor.getModifiedEditor()
     modifiedRef.current = modified
     const resize = () => {
@@ -213,6 +214,7 @@ export function SplitFixEditor({ repo, findingId, diff, onSaved }: {
               originalEditable: false,
               readOnly: false,
               renderSideBySide: true,
+              useInlineViewWhenSpaceIsLimited: false,
               minimap: { enabled: false },
               fontFamily: '"JetBrains Mono", ui-monospace, Consolas, monospace',
               fontSize: 12.5,
