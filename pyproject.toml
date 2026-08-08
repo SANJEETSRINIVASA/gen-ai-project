@@ -15,9 +15,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0"]
+web = ["fastapi>=0.110.0", "uvicorn[standard]>=0.29.0", "python-multipart>=0.0.9"]
 
 [tool.setuptools]
-packages = ["analyzers", "rag", "mcp_server", "agent", "eval"]
+packages = ["analyzers", "rag", "mcp_server", "agent", "eval", "server"]
 
 [build-system]
 requires = ["setuptools>=68"]

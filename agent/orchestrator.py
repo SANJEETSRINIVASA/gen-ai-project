@@ -682,6 +682,11 @@ def run(repo_root: str, out_path: str = "roadmap.md", top_n: int = 10,
     if attempt_fixes and llm_client.have_key():
         fixes = _resolve_top_findings(repo_root, findings_path, scored, top_n, transport, strategy)
 
+    with open(os.path.join(debt_dir, "scored.json"), "w", encoding="utf-8") as f:
+        json.dump([sf.to_dict() for sf in scored], f, indent=2)
+    with open(os.path.join(debt_dir, "fixes.json"), "w", encoding="utf-8") as f:
+        json.dump(fixes, f, indent=2)
+
     md = roadmap_mod.generate_markdown(scored, fixes, repo_name=os.path.basename(repo_root))
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(md)
