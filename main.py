@@ -114,7 +114,7 @@ def main():
     p_score.add_argument("--repo", default=".")
     p_score.add_argument("-i", "--input", default="findings.json")
     p_score.add_argument("-o", "--output", default="scored.json")
-    p_score.add_argument("--no-rag", action="store_true", help="skip fan-in/RAG enrichment")
+    p_score.add_argument("--no-rag", action="store_true", help="skip fan-in enrichment")
     p_score.set_defaults(func=cmd_score)
 
     p_run = sub.add_parser("run", help="Full agentic pass -> roadmap.md")

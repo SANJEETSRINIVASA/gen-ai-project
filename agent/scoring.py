@@ -26,9 +26,10 @@ from rag import retrieval
 # findings per LLM call. Kept at 10 (not 20): the request charged against a
 # provider's per-minute token budget is input + max_tokens, and max_tokens scales
 # with the batch (see MAX_TOKENS_PER_FINDING). A batch of 20 pushed a single
-# request past Groq's free-tier 6k TPM limit -> a 413 that forced the whole pass
-# onto the heuristic. 10 keeps each request comfortably under that budget while
-# still halving the call count vs one-at-a-time. Override with LLM_BATCH_SIZE.
+# request past the provider's free-tier TPM limit (observed on Groq's 6k TPM
+# limit) -> a 413 that forced the whole pass onto the heuristic. 10 keeps each
+# request comfortably under that budget while still halving the call count vs
+# one-at-a-time. Override with LLM_BATCH_SIZE.
 BATCH_SIZE = int(os.environ.get("LLM_BATCH_SIZE", "10"))
 
 # Output-token budget per finding in a scoring batch. Each finding yields one small
@@ -199,9 +200,7 @@ def score_findings(findings: List[Finding], repo_root: str = "", py_files: Optio
 
     def standard_of(ftype: str) -> str:
         if ftype not in _standard_cache:
-            _standard_cache[ftype] = retrieval.get_standards(
-                ftype, repo_root=repo_root, py_files=py_files
-            )
+            _standard_cache[ftype] = retrieval.get_standards(ftype)
         return _standard_cache[ftype]
 
     # Cheap heuristic score for EVERY finding first. Offline this is the final
@@ -214,7 +213,7 @@ def score_findings(findings: List[Finding], repo_root: str = "", py_files: Optio
         # Intentional no-key path: quiet by design. Say so once so an
         # unset key isn't mistaken for a broken API call below.
         print("[scoring] no LLM key set -> using offline heuristic scorer "
-              "(set GROQ_API_KEY/LLM_API_KEY to enable LLM scoring).", file=sys.stderr)
+              "(set LLM_API_KEY/MISTRAL_API_KEY to enable LLM scoring).", file=sys.stderr)
         return heuristic
 
     # Online: LLM-rescore only the top SCORE_LIMIT pre-ranked findings (all of them

@@ -13,9 +13,9 @@ import os
 import re
 import shutil
 import subprocess
-from typing import List, Dict, Optional
+from typing import List, Dict
 
-from analyzers.base import Finding, read_findings
+from analyzers.base import Finding, IGNORE_DIRS, read_findings
 from rag import retrieval
 
 
@@ -61,7 +61,13 @@ def _sandbox_root(repo_root: str) -> str:
     sandbox = os.path.join(repo_root, ".code_debt", "sandbox")
     if os.path.exists(sandbox):
         shutil.rmtree(sandbox)
-    shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git", ".code_debt"))
+    # Skip the same dirs the analyzers do (IGNORE_DIRS) plus anything
+    # dot-prefixed -- without the ".*" catch-all this drags in .claude/
+    # worktrees, .venv/, and .env itself (copying live API keys into a
+    # sandbox meant to be throwaway). See agent/fixgen.py's _SANDBOX_IGNORE
+    # (kept as a separate copy, not a shared import -- see this function's
+    # docstring note on the mcp_server/agent layering).
+    shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(*IGNORE_DIRS, ".*"))
     return sandbox
 
 
@@ -101,8 +107,8 @@ def read_file_snippet(repo_root: str, rel_path: str, line_start: int, line_end: 
 # ---------------------------------------------------------------------
 # Tool 3: get_standards
 # ---------------------------------------------------------------------
-def get_standards(finding_type: str, repo_root: str = "", py_files: Optional[List[str]] = None) -> str:
-    return retrieval.get_standards(finding_type, repo_root=repo_root, py_files=py_files or [])
+def get_standards(finding_type: str) -> str:
+    return retrieval.get_standards(finding_type)
 
 
 # ---------------------------------------------------------------------

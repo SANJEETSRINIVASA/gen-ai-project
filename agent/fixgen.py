@@ -29,12 +29,13 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 from typing import Dict, List, Optional
 
-from analyzers.base import Finding
+from analyzers.base import Finding, IGNORE_DIRS
 from agent import llm_client
 from rag import fix_examples
 
@@ -57,6 +58,13 @@ Rules:
   small as possible while actually resolving the finding -- don't rewrite unrelated code."""
 
 MAX_FIX_ATTEMPTS = 3  # retries let the model self-correct a bad/non-matching edit instead of giving up
+
+# Sandbox/tempdir copies must skip the same dirs the analyzers do (IGNORE_DIRS)
+# plus anything dot-prefixed -- without the ".*" catch-all, a copytree with
+# only ".git" excluded drags in .claude/ (IDE state, worktrees -- observed at
+# 162MB in one case), .venv/, and -- worse -- .env itself, copying live API
+# keys into a sandbox that's supposed to be a throwaway.
+_SANDBOX_IGNORE = shutil.ignore_patterns(*IGNORE_DIRS, ".*")
 
 
 class EditNotFoundError(Exception):
@@ -82,15 +90,31 @@ def _apply_edits(original_content: str, edits: List[Dict]) -> str:
     return current
 
 
+def build_unified_diff(original_content: str, modified_content: str, rel_path: str) -> str:
+    """Deterministic unified diff between two full-file contents, with the
+    same a/<path> b/<path> headers git apply/preview_fix expect. Shared by
+    propose_fix (model-authored edits) and the web UI's manual-edit flow
+    (update_fix_from_edit) so both produce diffs in exactly the same format."""
+    # git's diff format is always forward-slash, even on Windows -- rel_path
+    # may be a native os.path (backslash on Windows), so it must be normalised
+    # here or `git apply` rejects the header outright ("invalid path 'src\\x.py'").
+    posix_path = rel_path.replace("\\", "/")
+    return "".join(difflib.unified_diff(
+        original_content.splitlines(keepends=True),
+        modified_content.splitlines(keepends=True),
+        fromfile=f"a/{posix_path}", tofile=f"b/{posix_path}",
+    ))
+
+
 def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
     """Returns {"finding_id": ..., "diff": ...} (empty diff if the model
     never produced a valid edit within MAX_FIX_ATTEMPTS). Requires an LLM
-    key (GROQ_API_KEY/LLM_API_KEY); raises a clear error otherwise (there's
+    key (LLM_API_KEY/MISTRAL_API_KEY); raises a clear error otherwise (there's
     no meaningful offline fallback for diff generation -- unlike scoring,
     this isn't something a cheap heuristic can approximate)."""
     if not llm_client.have_key():
         raise RuntimeError(
-            "No GROQ_API_KEY/LLM_API_KEY set -- fix generation requires a live "
+            "No LLM_API_KEY/MISTRAL_API_KEY set -- fix generation requires a live "
             "LLM. Scoring and eval work offline; this step doesn't."
         )
 
@@ -121,11 +145,13 @@ def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
     for _ in range(MAX_FIX_ATTEMPTS):
         # RateLimitExhausted intentionally isn't caught here: retrying it burns another
         # request against the same limit, so it propagates straight to the caller.
+        raw_out: List[str] = []
         try:
             parsed = llm_client.request_json_response(
                 model=llm_client.FIX_MODEL,
                 max_tokens=1500,
                 messages=messages,
+                raw_out=raw_out,
             )
             edits = parsed["edits"]
             if not edits:
@@ -133,7 +159,11 @@ def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
             patched_content = _apply_edits(original_content, edits)
         except (json.JSONDecodeError, KeyError, TypeError, ValueError, EditNotFoundError) as e:
             # Retryable: ask the same model to correct itself rather than falling back
-            # to anything non-LLM, or guessing what edit it meant.
+            # to anything non-LLM, or guessing what edit it meant. raw_out is populated
+            # even when parsing itself failed (parse_json_response raises after
+            # request_json_response already appended to it), so the model's actual
+            # bad response is always available here, not just on a valid-JSON/bad-edit failure.
+            raw = raw_out[0] if raw_out else ""
             messages.append({"role": "assistant", "content": raw})
             messages.append({"role": "user", "content":
                 f"That didn't work: {e}. Reply again with ONLY the JSON "
@@ -141,19 +171,119 @@ def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
                 "copied EXACTLY from the source shown above, with no line numbers."})
             continue
 
-        original_lines = original_content.splitlines(keepends=True)
-        patched_lines = patched_content.splitlines(keepends=True)
-        # git's diff format is always forward-slash, even on Windows -- finding.file
-        # is a native os.path (backslash on Windows), so it must be normalised here
-        # or `git apply` rejects the header outright ("error: invalid path 'src\\x.py'").
-        posix_file = finding.file.replace("\\", "/")
-        diff_text = "".join(difflib.unified_diff(
-            original_lines, patched_lines,
-            fromfile=f"a/{posix_file}", tofile=f"b/{posix_file}",
-        ))
+        diff_text = build_unified_diff(original_content, patched_content, finding.file)
         break
 
     return {"finding_id": finding.id, "diff": diff_text}
+
+
+_DIFF_PATH_RE = re.compile(r"^--- a/(.+)$", re.MULTILINE)
+
+
+def preview_fix(repo_root: str, diff_text: str) -> Dict:
+    """Reconstructs the full before/after file content a diff represents --
+    for the web UI's split editor, which needs whole-file text rather than
+    just the diff's own hunks. Applies diff_text to a throwaway copy of the
+    single file it touches (same git-apply-with-patch-fallback approach as
+    apply_and_verify); never touches repo_root. Returns
+    {"path", "original", "modified"}."""
+    match = _DIFF_PATH_RE.search(diff_text)
+    if not match:
+        raise ValueError("diff has no '--- a/<path>' header to preview")
+    rel_path = match.group(1)
+
+    full_path = os.path.realpath(os.path.join(repo_root, rel_path))
+    if not full_path.startswith(os.path.realpath(repo_root) + os.sep):
+        raise ValueError("diff path escapes repo root")
+    with open(full_path, encoding="utf-8") as f:
+        original = f.read()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = os.path.join(tmp, rel_path)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copy2(full_path, dest)
+
+        diff_path = os.path.join(tmp, "preview.diff")
+        # newline="" -- see _apply_and_verify_impl below; text-mode writes would
+        # turn "\n" into "\r\n" and corrupt the patch against LF-only source.
+        with open(diff_path, "w", encoding="utf-8", newline="") as f:
+            f.write(diff_text if diff_text.endswith("\n") else diff_text + "\n")
+
+        apply_cmd = (["git", "apply", "--whitespace=fix", diff_path]
+                     if shutil.which("git") else ["patch", "-p1", "-i", diff_path])
+        proc = subprocess.run(apply_cmd, cwd=tmp, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL)
+        if proc.returncode != 0:
+            raise RuntimeError(f"diff did not apply cleanly:\n{proc.stdout}\n{proc.stderr}")
+
+        with open(dest, encoding="utf-8") as f:
+            modified = f.read()
+
+    return {"path": rel_path, "original": original, "modified": modified}
+
+
+def _fresh_sandbox(repo_root: str) -> str:
+    """A sandbox nested inside repo_root/.code_debt/sandbox rather than a
+    tempdir outside the project tree. Mirrors mcp_server/tools.py's
+    _sandbox_root exactly (kept as a separate copy, not a shared import, to
+    avoid agent/ -- the higher-level, Phase 5 package -- depending back on
+    mcp_server/ -- Phase 4). This matters for re-verification specifically:
+    some repos' pytest config (e.g. this project's own pytest.ini) is only
+    discovered via pytest walking up from cwd to an ancestor directory,
+    which only works if the sandbox stays inside the repo tree -- a tempdir
+    under the OS temp root never finds it, and a real fix would wrongly
+    come back "tests failed" for a reason that has nothing to do with the
+    fix's content. Always wiped and recopied so a stale sandbox never
+    carries over a previous attempt's half-applied patch."""
+    sandbox = os.path.join(repo_root, ".code_debt", "sandbox")
+    if os.path.exists(sandbox):
+        shutil.rmtree(sandbox)
+    shutil.copytree(repo_root, sandbox, ignore=_SANDBOX_IGNORE)
+    return sandbox
+
+
+def update_fix_from_edit(repo_root: str, existing_diff: str, edited_content: str,
+                         test_command: Optional[list] = None) -> Dict:
+    """Rebuilds a fix's diff from a human edit made to the "modified" side of
+    the web UI's split editor (the LLM's suggestion, tweaked by hand), then
+    re-verifies it exactly like a model-proposed fix -- a manual edit earns
+    the same sandboxed proof before its status badge can claim "tests pass",
+    no exceptions. Returns {"path", "diff", "applied", "tests_passed", "log"}.
+    `existing_diff` is only consulted for its `--- a/<path>` header, to find
+    which file the edit belongs to -- the diff body itself is discarded and
+    rebuilt from scratch against edited_content."""
+    match = _DIFF_PATH_RE.search(existing_diff)
+    if not match:
+        raise ValueError("diff has no '--- a/<path>' header")
+    return create_fix_from_edit(repo_root, match.group(1), edited_content,
+                                test_command=test_command)
+
+
+def create_fix_from_edit(repo_root: str, rel_path: str, edited_content: str,
+                         test_command: Optional[list] = None) -> Dict:
+    """Builds and verifies a fix directly from a human edit of a file -- no
+    pre-existing LLM diff required, which is what the web UI's editor tab
+    needs for findings below the pipeline's --top-n cutoff. The diff is
+    computed against the file as it exists on disk right now, then earns the
+    same sandboxed apply-and-test proof as a model-proposed fix.
+    Returns {"path", "diff", "applied", "tests_passed", "log"}; an edit
+    identical to the on-disk file comes back with an empty diff."""
+    full_path = os.path.realpath(os.path.join(repo_root, rel_path))
+    if not full_path.startswith(os.path.realpath(repo_root) + os.sep):
+        raise ValueError("path escapes repo root")
+    if not os.path.isfile(full_path):
+        raise ValueError(f"no such file: {rel_path}")
+    with open(full_path, encoding="utf-8") as f:
+        original = f.read()
+
+    new_diff = build_unified_diff(original, edited_content, rel_path)
+    if not new_diff.strip():
+        return {"path": rel_path, "diff": "", "applied": False, "tests_passed": None,
+                "log": "Edited content is identical to the original file -- nothing to verify."}
+
+    verified = apply_and_verify(repo_root, new_diff, test_command=test_command,
+                                sandbox_root=_fresh_sandbox(repo_root))
+    return {"path": rel_path, "diff": new_diff, **verified}
 
 
 def apply_and_verify(repo_root: str, diff_text: str, test_command: Optional[list] = None,
@@ -172,16 +302,14 @@ def apply_and_verify(repo_root: str, diff_text: str, test_command: Optional[list
     gets this tool's response, which won't come until the nested process
     stops waiting). DEVNULL avoids the whole class of failure, on both
     transports."""
-    result = {"applied": False, "tests_passed": None, "log": ""}
-
     if sandbox_root is None:
         with tempfile.TemporaryDirectory() as tmp:
             sandbox = os.path.join(tmp, "repo")
-            shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git"))
+            shutil.copytree(repo_root, sandbox, ignore=_SANDBOX_IGNORE)
             return _apply_and_verify_impl(repo_root, diff_text, test_command, sandbox)
     sandbox = sandbox_root
     if not os.path.exists(sandbox):
-        shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git"))
+        shutil.copytree(repo_root, sandbox, ignore=_SANDBOX_IGNORE)
     return _apply_and_verify_impl(repo_root, diff_text, test_command, sandbox)
 
 
