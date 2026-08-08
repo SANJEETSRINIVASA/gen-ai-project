@@ -1,105 +1,95 @@
 """
 rag/index.py
 
-Builds a Chroma collection of (a) code chunks from the target repo and
-(b) a small coding-standards corpus, embedded with Voyage's
-voyage-code-3 model. The LLM used for reasoning (see agent/llm_client.py)
-has no embeddings API of its own, so this is a deliberate two-provider
-split: Voyage embeds, the LLM reasons (see agent/scoring.py).
+Local, dependency-free retrieval index over rag/standards.py's coding-standards
+corpus. No external embedding API, no API key, no network call, no GPU --
+the corpus is a handful of short paragraphs (one per finding type), so a
+hosted embedding model would be overkill for what's actually a small,
+fixed-vocabulary retrieval problem.
 
-Imports are lazy and everything here is optional: if `voyageai` or
-`chromadb` aren't installed, or VOYAGE_API_KEY isn't set, `is_available()`
-returns False and callers (rag/retrieval.py) fall back to
-rag/standards.py's static lookup table.
+Embedding: plain TF-IDF term vectors (tokenize -> term frequency -> weight by
+inverse document frequency across the corpus). Retrieval: cosine similarity
+between the query's TF-IDF vector and each document's, ranked descending.
+
+Each document is indexed under its own doc_id (finding type, e.g.
+"magic_number") *plus* its body text -- like indexing a document's title
+alongside its content. This guarantees a query for the type name itself always
+shares at least that term with its own document (many of the hand-written
+standards paragraphs don't happen to repeat the type name verbatim), while the
+underlying mechanism stays genuine vector similarity rather than a disguised
+dict lookup -- a query that isn't an exact type name (a longer finding
+description, a partial name, ...) still gets a real nearest-match result.
 """
 from __future__ import annotations
 
-import os
-import ast
-from typing import List, Dict, Optional
+import math
+import re
+from collections import Counter
+from typing import Dict, List, Tuple
 
-EMBED_MODEL = "voyage-code-3"
-COLLECTION_NAME = "code_debt_collector"
-
-
-def is_available() -> bool:
-    if not os.environ.get("VOYAGE_API_KEY"):
-        return False
-    try:
-        import voyageai  # noqa: F401
-        import chromadb  # noqa: F401
-    except ImportError:
-        return False
-    return True
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 
-def _chunk_python(repo_root: str, rel_path: str, source: str) -> List[Dict]:
-    """Chunk by top-level function/class -- keeps embeddings semantically
-    coherent instead of arbitrary line windows."""
-    chunks = []
-    try:
-        tree = ast.parse(source, filename=rel_path)
-    except SyntaxError:
-        return chunks
-    lines = source.splitlines()
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            end = getattr(node, "end_lineno", node.lineno)
-            text = "\n".join(lines[node.lineno - 1:end])
-            chunks.append({
-                "id": f"{rel_path}:{node.name}:{node.lineno}",
-                "text": text,
-                "metadata": {"file": rel_path, "symbol": node.name, "line": node.lineno},
-            })
-    return chunks
+def _tokenize(text: str) -> List[str]:
+    return _TOKEN_RE.findall(text.lower())
 
 
-def build_index(repo_root: str, py_files: List[str], standards_text: Optional[List[str]] = None):
-    """Returns a chroma Collection, populated. Raises if rag isn't available
-    -- callers should check is_available() first."""
-    import voyageai
-    import chromadb
-
-    vo = voyageai.Client(api_key=os.environ["VOYAGE_API_KEY"])
-    client = chromadb.Client()
-    collection = client.get_or_create_collection(COLLECTION_NAME)
-
-    all_chunks = []
-    for rel in py_files:
-        with open(os.path.join(repo_root, rel), encoding="utf-8") as f:
-            source = f.read()
-        all_chunks.extend(_chunk_python(repo_root, rel, source))
-
-    if standards_text:
-        for i, text in enumerate(standards_text):
-            all_chunks.append({
-                "id": f"standard:{i}",
-                "text": text,
-                "metadata": {"kind": "standard"},
-            })
-
-    if not all_chunks:
-        return collection
-
-    embeddings = vo.embed(
-        [c["text"] for c in all_chunks], model=EMBED_MODEL, input_type="document"
-    ).embeddings
-
-    collection.upsert(
-        ids=[c["id"] for c in all_chunks],
-        embeddings=embeddings,
-        documents=[c["text"] for c in all_chunks],
-        metadatas=[c["metadata"] for c in all_chunks],
-    )
-    return collection
+def _term_frequencies(tokens: List[str]) -> Dict[str, float]:
+    counts = Counter(tokens)
+    total = sum(counts.values()) or 1
+    return {term: n / total for term, n in counts.items()}
 
 
-def query(collection, text: str, k: int = 5) -> List[Dict]:
-    import voyageai
-    vo = voyageai.Client(api_key=os.environ["VOYAGE_API_KEY"])
-    q_embedding = vo.embed([text], model=EMBED_MODEL, input_type="query").embeddings[0]
-    result = collection.query(query_embeddings=[q_embedding], n_results=k)
-    hits = []
-    for doc, meta, dist in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]):
-        hits.append({"text": doc, "metadata": meta, "distance": dist})
-    return hits
+class TfidfIndex:
+    """Built once over a small, fixed corpus (see build_index); query() is a
+    single cosine-similarity pass over that corpus, cheap enough to call per
+    lookup with no caching needed."""
+
+    def __init__(self, documents: Dict[str, str]):
+        self._doc_ids = list(documents.keys())
+        doc_tokens = {doc_id: _tokenize(text) for doc_id, text in documents.items()}
+        doc_tf = {doc_id: _term_frequencies(tokens) for doc_id, tokens in doc_tokens.items()}
+
+        n_docs = max(len(documents), 1)
+        doc_freq: Counter = Counter()
+        for tokens in doc_tokens.values():
+            for term in set(tokens):
+                doc_freq[term] += 1
+        # smoothed IDF (add-1 in numerator and denominator) so a term appearing
+        # in every document doesn't collapse to a zero/negative weight
+        self._idf = {term: math.log((1 + n_docs) / (1 + count)) + 1 for term, count in doc_freq.items()}
+
+        self._doc_vectors = {doc_id: self._weight(tf) for doc_id, tf in doc_tf.items()}
+
+    def _weight(self, term_freqs: Dict[str, float]) -> Dict[str, float]:
+        return {term: freq * self._idf.get(term, 0.0) for term, freq in term_freqs.items()}
+
+    def query(self, text: str, k: int = 1) -> List[Tuple[str, float]]:
+        """Returns up to k (doc_id, cosine_similarity) pairs, highest first.
+        similarity is 0.0 for a doc sharing no vocabulary at all with the
+        query -- callers should treat an all-zero result as "no match"."""
+        q_tokens = _tokenize(text)
+        if not q_tokens:
+            return []
+        q_vec = self._weight(_term_frequencies(q_tokens))
+        q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
+
+        scored: List[Tuple[str, float]] = []
+        for doc_id in self._doc_ids:
+            doc_vec = self._doc_vectors[doc_id]
+            dot = sum(v * doc_vec.get(term, 0.0) for term, v in q_vec.items())
+            doc_norm = math.sqrt(sum(v * v for v in doc_vec.values())) or 1.0
+            scored.append((doc_id, dot / (q_norm * doc_norm)))
+        scored.sort(key=lambda pair: pair[1], reverse=True)
+        return scored[:k]
+
+
+def build_index(documents: Dict[str, str]) -> TfidfIndex:
+    """documents: {doc_id -> body text}. doc_id (e.g. a finding type like
+    "magic_number") is folded into the indexed text alongside the body --
+    see the module docstring for why."""
+    indexed = {
+        doc_id: f"{doc_id} {doc_id.replace('_', ' ')} {text}"
+        for doc_id, text in documents.items()
+    }
+    return TfidfIndex(indexed)

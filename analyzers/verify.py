@@ -12,13 +12,13 @@ import os
 import re
 from typing import List
 
-from analyzers.base import Finding
+from analyzers.base import Finding, IGNORE_DIRS
 from agent import llm_client
 
 
 def _iter_repo_text(repo_root: str):
     for dirpath, dirnames, filenames in os.walk(repo_root):
-        dirnames[:] = [d for d in dirnames if d not in {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}]
+        dirnames[:] = [d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".")]
         for fn in filenames:
             if not fn.endswith(".py"):
                 continue

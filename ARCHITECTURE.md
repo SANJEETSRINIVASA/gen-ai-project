@@ -36,15 +36,18 @@ byte-for-byte-unchanged roadmap.
 | **Coordinator** | Routes each finding to a specialist; records the routing reason; runs the reviewer; assembles results | — | `agent/orchestrator.py` (`_resolve_multi_agent`, `_run_mcp_session`) |
 | **RefactoringAgent** | Behaviour-preserving structural fixes | `long_function`, `high_complexity`, `duplication`, `long_parameter_list`, `dead_code`, `magic_number`, `unused_import`, `unused_variable` | `agent/specialists.py` |
 | **DocumentationAgent** | Adds docstrings; never changes executable code | `missing_docstring` | `agent/specialists.py` |
+| **TestGenerationAgent** | Adds a focused regression test demonstrating the target function's behaviour | `missing_tests` | `agent/specialists.py` |
 | **ReviewerAgent** | Independent quality gate: approve / revise / reject + rationale. A `reject` or `revise` earns the fix exactly ONE retry — the same specialist re-attempts with the rationale fed back as extra context, and the retry replaces the original only if its tests actually pass; a still-`reject`ed fix withholds the diff and drops out of the verified count | *(reviews behaviour-changing fixes; docstring fixes are skipped — no behaviour to assess)* | `agent/reviewer.py`, retry loop in `agent/orchestrator.py` (`MAX_REVIEW_RETRIES`) |
 | **Verifier** (tool, not an LLM) | Applies the fix to a throwaway repo copy and runs the tests | — | `agent/fixgen.py` (`apply_and_verify`), exposed as the `run_tests` MCP tool |
 
-The Refactoring and Documentation agents share the **same tool-use engine**
+The three specialist agents share the **same tool-use engine**
 (`resolve_finding` / `_resolve_finding_mcp`) and the same 6 MCP tools
 (`read_finding`, `read_file_snippet`, `get_standards`, `search_codebase`,
 `propose_fix`, `run_tests`). They differ only in their **system prompt** and
 the **finding types they own** — so specialization is real (distinct role,
-distinct judgement) without duplicating the loop.
+distinct judgement) without duplicating the loop. Any finding type with no
+dedicated specialist falls to `DEFAULT_SPECIALIST` (RefactoringAgent) rather
+than going unhandled — see §4.
 
 ---
 
@@ -63,9 +66,9 @@ distinct judgement) without duplicating the loop.
                     │                                                            │
                     │     route(finding.type)  ─────────────►  (Specialist, why) │
                     │            │                                               │
-                    │   ┌────────┴─────────┐                                     │
-                    │   ▼                  ▼                                     │
-                    │  RefactoringAgent   DocumentationAgent                     │
+                    │   ┌────────┬──────────┴─────────┐                          │
+                    │   ▼        ▼                     ▼                          │
+                    │  RefactoringAgent  DocumentationAgent  TestGenerationAgent  │
                     │   │  propose_fix  →  run_tests (self-verify)  │            │
                     │   └──────────┬───────────────────────────────┘            │
                     │              ▼  (diff, applied?, tests_passed?)            │
@@ -97,12 +100,16 @@ selection + one LLM call), so `--strategy multi` works over both.
 
 `agent/specialists.route(finding_type)` returns `(specialist, reason)`:
 
-- If a specialist declares the type in its `handles` set, it wins.
-- Otherwise the finding falls to `DEFAULT_SPECIALIST` (RefactoringAgent) with a
-  reason that says so explicitly (e.g. `missing_tests`, which needs test
-  *generation* rather than a structural edit, is routed to the default and may
-  honestly report `UNRESOLVED` — visible in the roadmap, never silently
-  dropped).
+- If a specialist declares the type in its `handles` set, it wins. Today all
+  10 finding types have a dedicated owner (8 to RefactoringAgent, 1 each to
+  DocumentationAgent and TestGenerationAgent), so this is the path every
+  finding actually takes.
+- Otherwise the finding falls to `DEFAULT_SPECIALIST` (RefactoringAgent) with
+  a reason that says so explicitly. This only fires today if a new analyzer
+  is added without also giving its finding type a specialist — routing
+  degrades to "try the generalist fixer" rather than silently dropping the
+  finding, and it may honestly report `UNRESOLVED` if that's not the right
+  fit, which is visible in the roadmap either way.
 
 The human-readable `reason` is carried all the way into the roadmap, so the
 routing decision itself is auditable.
@@ -137,9 +144,10 @@ single-agent output — a clean before/after baseline for the writeup.
 
 | Title phrase | Realized by |
 |--------------|-------------|
-| **Multi-Agent System** | Coordinator + RefactoringAgent + DocumentationAgent + ReviewerAgent (`agent/specialists.py`, `agent/reviewer.py`, `agent/orchestrator.py`) |
+| **Multi-Agent System** | Coordinator + RefactoringAgent + DocumentationAgent + TestGenerationAgent + ReviewerAgent (`agent/specialists.py`, `agent/reviewer.py`, `agent/orchestrator.py`) |
 | **Automated Code Refactoring** | RefactoringAgent over 8 structural finding types, structured `{old_str,new_str}` edits → deterministic diff → sandboxed verify |
 | **Documentation** | DocumentationAgent — a dedicated specialist that resolves `missing_docstring` by writing docstrings, without touching code |
+| **Testing** | TestGenerationAgent — a dedicated specialist that resolves `missing_tests` by adding a focused regression test, verified the same way as any other fix |
 | **Quality Enhancement** | ReviewerAgent quality gate + impact/effort prioritization + `run_tests` verification |
 | **Explainable** | Per-finding decision trace + Agents summary in `agent/roadmap.py`, grounded in each stage's recorded rationale |
 
@@ -158,9 +166,9 @@ python main.py run --repo addition -o roadmap_single.md --strategy single
 python main.py run --repo addition --strategy multi --transport mcp
 ```
 
-**Model configuration** (all default to Groq `llama-3.1-8b-instant`):
-`LLM_ORCH_MODEL` (specialists), `LLM_FIX_MODEL` (`propose_fix`),
-`LLM_REVIEW_MODEL` (ReviewerAgent). Pointing `LLM_REVIEW_MODEL` at a **stronger
+**Model configuration** (default to Mistral's `mistral-small-latest` for
+`LLM_ORCH_MODEL` (specialists) and `LLM_REVIEW_MODEL` (ReviewerAgent), and
+`codestral-latest` for `LLM_FIX_MODEL` (`propose_fix`)). Pointing `LLM_REVIEW_MODEL` at a **stronger
 model** makes the reviewer a sharper critic than the author — recommended, since
 an independent, more capable reviewer best catches the small-model failure mode
 (introducing a name it never defines).
@@ -175,8 +183,8 @@ reviewer call**. Docstring fixes skip the reviewer (nothing behavioural to
 judge), so they don't pay that call. A `reject`/`revise` verdict adds **at most
 one more** specialist tool loop (the capped retry, `MAX_REVIEW_RETRIES = 1` in
 `agent/orchestrator.py`) — never a second review call, and never more than one
-retry regardless of the retry's own outcome. On Groq's free tier this hits the
-per-minute/day limit sooner, so:
+retry regardless of the retry's own outcome. On a free-tier provider plan this
+hits the per-minute/day limit sooner, so:
 
 - `top_n` throttles how many findings are resolved per run.
 - Client-side pacing (`LLM_MIN_INTERVAL_SECONDS`) spaces requests.

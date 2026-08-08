@@ -35,15 +35,15 @@ from typing import Set, Tuple
 # (propose_fix -> run_tests -> RESOLVED/UNRESOLVED) behaves identically across
 # agents -- only the *judgement* about what a good fix is differs.
 _TOOL_PROTOCOL = """
-You have tools to inspect the finding, read the surrounding code, retrieve coding standards,
-search the codebase for related usages, propose a fix, and run the test suite against that fix
-in a sandbox.
+The finding, its code snippet, and applicable coding standards are already inlined above -- you
+don't need to fetch them yourself. You have tools to search the codebase for related usages,
+propose a fix, and run the test suite against that fix in a sandbox.
 
-Work the tools in whatever order makes sense, but always call `propose_fix` before `run_tests`,
-and always call `run_tests` to self-verify before concluding. run_tests takes the same finding_id
-you already have -- it automatically applies whatever you most recently proposed for that finding;
-you never need to pass diff text yourself. If tests fail, you may call `propose_fix` again with what
-you learned (mention the failure in your next message) up to a couple of times.
+Always call `propose_fix` before `run_tests`, and always call `run_tests` to self-verify before
+concluding. run_tests takes the same finding_id you already have -- it automatically applies
+whatever you most recently proposed for that finding; you never need to pass diff text yourself.
+If tests fail, you may call `propose_fix` again with what you learned (mention the failure in your
+next message) up to a couple of times.
 
 When you're done, reply with a final plain-text summary (no more tool calls) starting with either
 "RESOLVED:" or "UNRESOLVED:" followed by one sentence explaining the outcome.""".rstrip()
