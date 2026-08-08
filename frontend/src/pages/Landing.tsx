@@ -28,7 +28,7 @@ const STEPS = [
 const CAPABILITIES = [
   { title: '10 debt detectors', text: 'complexity, long functions, duplication, missing tests, dead code, parameter bloat, docstrings, unused code, magic numbers' },
   { title: 'Multi-agent fixes', text: 'specialist agents + an independent reviewer; rejected fixes are never presented as usable' },
-  { title: 'RAG-grounded scoring', text: 'coding standards retrieved per finding type; fan-in computed from a real embedding index' },
+  { title: 'RAG-grounded scoring', text: 'coding standards retrieved per finding type via a local TF-IDF index; fan-in computed from real import references' },
   { title: 'MCP tool server', text: 'the same 6 tools work in-process or over a real MCP stdio session, path-traversal guarded' },
   { title: 'Self-verifying', text: 'every fix runs the test suite in a sandbox copy — your working tree is never touched' },
   { title: 'Offline eval', text: 'precision / recall / F1 against planted ground-truth debt, no API key required' },
@@ -193,7 +193,7 @@ export function LandingPage() {
       </section>
 
       <p className="text-center text-xs text-ink-3">
-        Python · FastAPI · React · Groq / any OpenAI-compatible LLM · Voyage + Chroma RAG · MCP
+        Python · FastAPI · React · Mistral / any OpenAI-compatible LLM · local TF-IDF RAG · MCP
       </p>
     </div>
   )

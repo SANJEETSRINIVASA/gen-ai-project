@@ -11,41 +11,36 @@ fixes as unified diffs, and emits a Markdown refactoring roadmap. See
 Polyglot: Python + JavaScript/TypeScript (analyzers walk both; duplication
 detection via `jscpd` is polyglot by construction).
 
-> **Note on repo layout**: this directory (`gen-ai-project/`) is the real,
-> live project root. `code-debt-collector/` at the repo root is a **stale,
-> pre-Groq-migration duplicate** running old Anthropic-based code — it is
-> not used by anything and should be ignored. See `ONBOARDING.md` for
-> details.
-
 ## How it maps to the course components
 
 | Component        | Where |
 |-------------------|-------|
 | Prompt engineering | `agent/scoring.py` — structured-output prompts that score + justify |
-| RAG               | `rag/` — code chunks + coding standards embedded (Voyage) in Chroma; used for fan-in and to ground severity |
+| RAG               | `rag/` — local TF-IDF retrieval index (`rag/index.py`) over a coding-standards corpus (`rag/standards.py`); grounds severity judgment in scoring and gives specialists a "what does good look like" reference before proposing a fix. No external API/key. |
 | MCP               | `mcp_server/server.py` — standalone MCP stdio server exposing all 6 analysis tools. `main.py run --transport mcp` spawns it and drives the agent loop's tool calls over a real MCP stdio session (verified: genuine subprocess boundary, real per-call latency); `--transport in-process` (the default) dispatches the same tools as plain in-process function calls instead, with a session-level fallback to it if the MCP transport can't spawn/initialize |
 | Agentic LLM       | `agent/orchestrator.py` — an LLM drives the tool-use loop and self-verifies fixes |
 | "and more"        | impact/effort scoring, fix verification via `run_tests`, and `eval/` precision/recall against planted debt |
 
 Models: any OpenAI-compatible tool-calling endpoint via `agent/llm_client.py`
-— defaults to Groq's hosted `llama-3.1-8b-instant` for all three call sites
-(scoring, fix generation, agent loop); override `LLM_BASE_URL`/`LLM_*_MODEL`
+— defaults to Mistral's hosted `mistral-small-latest` (scoring, agent loop)
+and `codestral-latest` (fix generation); override `LLM_BASE_URL`/`LLM_*_MODEL`
 to point at a different OpenAI-compatible provider, or a different model
 per call site, instead. Calls are client-side paced
 (`LLM_MIN_INTERVAL_SECONDS`) and a 429 is surfaced as a typed
 `RateLimitExhausted` so a hit quota stops the run cleanly instead of
-retrying into a wall. Embeddings: **Voyage
-`voyage-code-3`** — the reasoning LLM has no embeddings API of its own, so
-this is a deliberate two-provider split (Voyage embeds, the LLM reasons).
+retrying into a wall. Retrieval (`rag/get_standards`) needs no embedding
+provider at all — it's a local TF-IDF index over a small fixed corpus, so
+there's nothing to configure and no rate limit to hit.
 
 ## Layout
 
 ```
 analyzers/   Phase 1  deterministic signals (complexity, long-function,
-                       dead code, missing tests, jscpd duplication, git churn,
+                       dead code, missing tests, duplication (jscpd, or an
+                       AST-clone fallback for Python), git churn,
                        long parameter lists, missing docstrings, ruff
                        unused-import/-variable, magic numbers)
-rag/         Phase 3  Voyage + Chroma index and retrieval (+ static fallback)
+rag/         Phase 3  local TF-IDF retrieval over coding standards (no external API)
 mcp_server/  Phase 4  local MCP tool server (6 tools)
 agent/       Phase 5  orchestrator, scoring, fixgen, roadmap
 eval/        planted-debt sample repo + ground truth + precision/recall
@@ -57,20 +52,22 @@ main.py      CLI: scan | score | run | eval
 ```bash
 pip install -e .
 npm i -g jscpd              # optional: enables duplication detection (Python + JS/TS)
-cp .env.example .env        # add GROQ_API_KEY (+ optional VOYAGE_API_KEY)
+cp .env.example .env        # add MISTRAL_API_KEY
 bash eval/seed_history.sh    # give the sample repo realistic git churn
 ```
 
 Nothing above is strictly required to try the tool: `analyzers/complexity.py`
 falls back to a small ast-based cyclomatic-complexity counter if `radon`
-isn't installed, `analyzers/duplication.py` just contributes zero findings
-if `jscpd` isn't on PATH, `analyzers/unused_code.py` (unused_import/
+isn't installed, `analyzers/duplication.py` falls back to a dependency-free
+AST structural-clone detector (Python-only, whole-function clones only) if
+`jscpd` isn't on PATH — lower recall than `jscpd`, but not zero,
+`analyzers/unused_code.py` (unused_import/
 unused_variable) similarly contributes zero findings if `ruff` isn't on
-PATH, `analyzers/churn.py` no-ops without a `.git` dir, `rag/retrieval.py`
-falls back to a static standards table without `VOYAGE_API_KEY`, and
+PATH, `analyzers/churn.py` no-ops without a `.git` dir, `rag/get_standards`
+needs no setup at all (local TF-IDF, no external API), and
 `agent/scoring.py` falls back to a deterministic heuristic scorer without
 an LLM key. Only `agent/fixgen.py` (fix generation, via `main.py run`)
-hard-requires a live LLM (`GROQ_API_KEY` by default) — there's no
+hard-requires a live LLM (`MISTRAL_API_KEY` by default) — there's no
 meaningful offline stand-in for generating a diff.
 
 ## Run
@@ -86,7 +83,9 @@ python main.py eval                 # precision/recall vs. planted debt (no API 
 
 An interactive UI over the same pipeline: overview charts, a filterable
 findings explorer with code snippets, the roadmap as a tiered board, a
-diff viewer for proposed fixes, and a run panel that triggers
+split-diff editor for reviewing and applying proposed fixes, a manual
+editor for hand-fixing findings outside the `--top-n` cutoff (still
+sandbox-verified the same way), and a run panel that triggers
 scan/score/run/eval with live-streamed logs.
 
 ```bash
@@ -112,21 +111,24 @@ up in the repo list ready to scan.
 
 - ✅ **Phase 1** `analyzers/` — `scan` produces real findings (complexity,
   long function, missing tests, dead code, long parameter lists, missing
-  docstrings, magic numbers; duplication needs `jscpd`, unused-import/
-  -variable needs `ruff`, churn needs `git`). Degrades gracefully when
-  external tools are absent.
+  docstrings, magic numbers; duplication uses `jscpd` if present, else an
+  AST-clone fallback for Python with lower recall; unused-import/-variable
+  needs `ruff`, churn needs `git`). Degrades gracefully when external tools
+  are absent.
 - ✅ **Phase 2** `agent/scoring.py` — impact/effort scoring via structured
   outputs, reasoning over the deterministic signals. (`python main.py score`)
-- ✅ **Phase 3** `rag/` — Voyage+Chroma index; `get_standards` retrieval
-  feeds the scorer, `enrich_fan_in` adds real fan-in signal. Imports
-  lazily; `score --no-rag` or a missing `VOYAGE_API_KEY` falls back to
-  static standards.
+- ✅ **Phase 3** `rag/` — a local, dependency-free TF-IDF retrieval index
+  (`rag/index.py`) over the coding-standards corpus (`rag/standards.py`);
+  `get_standards` feeds both the scorer and the fix-generation specialists,
+  `enrich_fan_in` adds a real (separate, plain-text) fan-in signal. No
+  external API, no key, always on; `score --no-rag` only skips the fan-in
+  pass, not standards retrieval.
 - ✅ **Phase 4** `mcp_server/` — local MCP server exposing 6 tools. Logic
   lives in `mcp_server/tools.py` (no `mcp` dep, testable); `server.py` is
   the stdio binding, runnable standalone or spawned by `run --transport mcp`.
   File access is confined to the repo root (path-traversal guard).
 - ✅ **Phase 5** — agentic loop + fixes + eval:
-  - `agent/orchestrator.py` — an LLM (Groq's Llama models by default, via
+  - `agent/orchestrator.py` — an LLM (Mistral's hosted models by default, via
     `agent/llm_client.py`) drives the 6 tools via a tool-use loop, over
     either transport (`--transport in-process`, the default, or
     `--transport mcp` for a real MCP stdio session against `mcp_server/server.py`;
@@ -146,29 +148,32 @@ everything depends on.
 ```
 type                    P      R     F1   (tp/fp/fn)
 long_function        1.00   1.00   1.00  (1/0/0)
-high_complexity       1.00   1.00   1.00  (1/0/0)
-duplication           0.00   0.00   0.00  (0/0/2)   <- needs jscpd
-missing_tests         0.25   1.00   0.40  (1/3/0)   <- heuristic over-flags by design
-dead_code             0.50   1.00   0.67  (1/1/0)
-long_parameter_list   1.00   1.00   1.00  (1/0/0)
-missing_docstring     1.00   1.00   1.00  (1/0/0)
-unused_import         1.00   1.00   1.00  (1/0/0)
-unused_variable       1.00   1.00   1.00  (1/0/0)
-magic_number          0.33   1.00   0.50  (1/2/0)   <- see below
-OVERALL               0.60   0.82   0.69  (9/6/2)
+high_complexity      1.00   1.00   1.00  (1/0/0)
+duplication          1.00   1.00   1.00  (2/0/0)   <- AST-clone fallback, no jscpd needed
+missing_tests        0.25   1.00   0.40  (1/3/0)   <- heuristic over-flags by design
+dead_code            0.50   1.00   0.67  (1/1/0)
+long_parameter_list  1.00   1.00   1.00  (1/0/0)
+missing_docstring    1.00   1.00   1.00  (1/0/0)
+unused_import        1.00   1.00   1.00  (1/0/0)
+unused_variable      1.00   1.00   1.00  (1/0/0)
+magic_number         0.33   1.00   0.50  (1/2/0)   <- see below
+OVERALL              0.65   1.00   0.79  (11/6/0)
 ```
 
-Recall rises once `jscpd` is installed (duplication) and a git history
-exists (`bash eval/seed_history.sh`, for the churn signal used in
-scoring); the `dead_code`, `missing_tests`, and `magic_number` precision
-dips are expected — `dead_code`'s one false positive (`pricing.format_price`)
-is a real, if unplanted, unreferenced function; `missing_tests`'s
-over-flagging is intentional (the heuristic can't see indirect coverage);
-and `magic_number`'s two false positives are genuine (if unplanted) inline
-literals in `orders.py`/`pricing.py`, which predate that analyzer and were
-deliberately left as-is rather than retrofitted — see
-`DETECTION_RULES.md` for why. Impact scoring demotes these false positives
-later using fan-in/churn context the heuristic alone doesn't have.
+A git history (`bash eval/seed_history.sh`, for the churn signal used in
+scoring) is the only thing missing above; installing `jscpd` would replace
+`duplication`'s AST-clone fallback with jscpd's token-window analysis (more
+sensitive to *partial*, not just whole-function, duplication) but isn't
+needed for the perfect score already shown. The `dead_code`, `missing_tests`,
+and `magic_number` precision dips are expected — `dead_code`'s one false
+positive (`pricing.format_price`) is a real, if unplanted, unreferenced
+function; `missing_tests`'s over-flagging is intentional (the heuristic
+can't see indirect coverage); and `magic_number`'s two false positives are
+genuine (if unplanted) inline literals in `orders.py`/`pricing.py`, which
+predate that analyzer and were deliberately left as-is rather than
+retrofitted — see `DETECTION_RULES.md` for why. Impact scoring demotes
+these false positives later using fan-in/churn context the heuristic alone
+doesn't have.
 
 ## Testing notes
 
@@ -176,9 +181,15 @@ This was built and verified in an offline sandbox (no network access):
 `main.py scan`, `main.py score` (heuristic path), `main.py run --no-fixes`
 (roadmap generation), `main.py eval`, and all 6 `mcp_server/tools.py`
 functions (including the path-traversal guard) were exercised directly and
-work with zero external dependencies installed. `agent/fixgen.py`,
-`agent/orchestrator.py`'s live tool-use loop, `rag/index.py`'s Voyage/Chroma
-path, and `mcp_server/server.py`'s stdio transport require API keys and/or
-the `mcp`/`voyageai`/`chromadb` packages and were reviewed but not
-live-tested — wire up a key (`GROQ_API_KEY` by default) and
-`pip install -e .` to exercise those paths.
+work with zero external dependencies installed.
+
+`agent/fixgen.py` and `agent/orchestrator.py`'s live tool-use loop (default
+`--transport in-process`) have since been **live-verified against Mistral**:
+full `scan → score → run` (multi-agent) passes against both this project's
+own codebase and `addition/` completed with zero infrastructure failures —
+see `ONBOARDING.md`'s "What's actually working" for the specifics.
+`mcp_server/server.py`'s stdio transport (`--transport mcp`) was previously
+verified against Groq but hasn't been re-run against Mistral. `rag/get_standards`
+(local TF-IDF retrieval, no external API) is exercised directly in every
+`score`/`run` pass above and needs no separate live-verification step — see
+`rag/index.py`'s module docstring for how retrieval is scored.

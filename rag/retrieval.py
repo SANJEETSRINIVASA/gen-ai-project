@@ -3,12 +3,14 @@ rag/retrieval.py
 
 Two things the scorer (agent/scoring.py) leans on:
 
-  get_standards(query)      -> grounds severity judgments in real retrieved
-                                guidance when RAG is configured, else falls
-                                back to the static lookup table.
+  get_standards(query)      -> grounds severity judgments in guidance
+                                retrieved from the coding-standards corpus
+                                (rag/index.py's local TF-IDF index over
+                                rag/standards.py) rather than the model's
+                                own unaided judgment.
   enrich_fan_in(file, repo) -> real fan-in signal (how many other files
                                 import this one) -- pure textual grep, no
-                                embeddings needed, but grouped here since
+                                retrieval needed, but grouped here since
                                 it's part of the "ground the scorer in real
                                 signals" phase.
 """
@@ -16,46 +18,32 @@ from __future__ import annotations
 
 import os
 import re
-from typing import List, Dict, Optional
+from typing import List
 
 from rag import index as rag_index
 from rag import standards as static_standards
 
-_collection = None
-_rag_checked = False
+_index = None
 
 
-def _get_collection(repo_root: str, py_files: List[str]):
-    global _collection, _rag_checked
-    if _rag_checked:
-        return _collection
-    _rag_checked = True
-    if not rag_index.is_available():
-        _collection = None
-        return None
-    try:
-        _collection = rag_index.build_index(
-            repo_root, py_files, standards_text=list(static_standards.STATIC_STANDARDS.values())
-        )
-    except Exception:
-        _collection = None
-    return _collection
+def _get_index() -> rag_index.TfidfIndex:
+    global _index
+    if _index is None:
+        _index = rag_index.build_index(static_standards.STATIC_STANDARDS)
+    return _index
 
 
-def get_standards(finding_type: str, repo_root: str = "", py_files: Optional[List[str]] = None) -> str:
-    """Ground severity judgments in retrieved coding-standards guidance.
-    Falls back to a static table when RAG isn't configured/available."""
-    py_files = py_files or []
-    if repo_root:
-        collection = _get_collection(repo_root, py_files)
-        if collection is not None:
-            try:
-                hits = rag_index.query(collection, finding_type, k=2)
-                relevant = [h["text"] for h in hits if h["metadata"].get("kind") == "standard"]
-                if relevant:
-                    return " ".join(relevant)
-            except Exception:
-                pass
+def get_standards(finding_type: str) -> str:
+    """Retrieves the coding-standard paragraph most relevant to finding_type
+    via TF-IDF cosine similarity over the standards corpus (see
+    rag/index.py). Falls back to static_standards.lookup()'s generic
+    guidance only if the query shares no vocabulary with any document at
+    all (score 0 for every candidate) -- shouldn't happen for a known
+    finding type, but keeps this safe for an unrecognized one."""
+    hits = _get_index().query(finding_type, k=1)
+    if hits and hits[0][1] > 0:
+        doc_id, _ = hits[0]
+        return static_standards.STATIC_STANDARDS[doc_id]
     return static_standards.lookup(finding_type)
 
 
@@ -80,4 +68,3 @@ def enrich_fan_in(repo_root: str, rel_path: str, all_py_files: List[str]) -> int
         if pattern.search(src):
             fan_in += 1
     return fan_in
-

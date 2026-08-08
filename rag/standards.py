@@ -1,10 +1,11 @@
 """
 rag/standards.py
 
-Static coding-standards fallback, used when Voyage/Chroma aren't
-configured (no VOYAGE_API_KEY, or `chromadb`/`voyageai` not installed).
-Keeps a keyword -> guidance mapping so `get_standards()` still returns
-something useful in offline / no-network environments.
+The coding-standards corpus: one guidance paragraph per finding type.
+rag/index.py builds a local TF-IDF retrieval index over these (used by
+rag/retrieval.py::get_standards); lookup() below is also used directly as
+a last-resort fallback if a query somehow shares no vocabulary with any
+document at all.
 """
 
 STATIC_STANDARDS = {
@@ -35,6 +36,38 @@ STATIC_STANDARDS = {
         "Unreferenced code should be deleted, not commented out -- version "
         "control is the archive. If it's a planned extension point, add a "
         "TODO with a tracking issue instead of leaving inert code."
+    ),
+    "long_parameter_list": (
+        "A function with 6+ parameters is usually doing too much or missing "
+        "an abstraction. Group related parameters into a single object, "
+        "dataclass, or config, or split the function by responsibility. "
+        "Prefer keyword arguments with defaults over positional boolean "
+        "flags that silently change behavior."
+    ),
+    "missing_docstring": (
+        "Every public module, class, and function should have a docstring "
+        "stating what it does, its parameters/returns when non-obvious, and "
+        "any exceptions it raises. Don't restate the signature -- the "
+        "docstring should explain intent and behavior a reader can't get "
+        "from the name alone."
+    ),
+    "unused_import": (
+        "An unused import is dead weight and can mask what a module "
+        "actually depends on. Delete it rather than leaving it 'just in "
+        "case' -- re-adding a single import line later costs nothing."
+    ),
+    "unused_variable": (
+        "An assigned-but-never-read local variable usually means dead logic "
+        "or a forgotten return/use. Delete it, or if it's intentionally "
+        "unused (e.g. unpacking a tuple), prefix it with an underscore (_) "
+        "to signal that explicitly."
+    ),
+    "magic_number": (
+        "A bare numeric literal buried in logic hides its own meaning and "
+        "invites inconsistent copies of the same value elsewhere. Extract it "
+        "into a named constant (UPPER_SNAKE_CASE) declared once near the top "
+        "of the module or class, so the intent is documented and the value "
+        "has a single source of truth."
     ),
 }
 

@@ -148,7 +148,7 @@ export function RunPage() {
               <label className="flex items-center gap-2.5 text-sm text-ink-2">
                 <input type="checkbox" className="accent-[var(--series-1)]" checked={noRag}
                   onChange={e => setNoRag(e.target.checked)} />
-                Skip fan-in / RAG enrichment
+                Skip fan-in enrichment
               </label>
             </div>
           )}

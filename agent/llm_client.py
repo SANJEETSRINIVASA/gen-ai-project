@@ -3,9 +3,9 @@ agent/llm_client.py
 
 LLM client for the two call sites that need one (scoring, fix generation /
 orchestration). Uses any OpenAI-compatible tool-calling endpoint; defaults
-to Groq's hosted open-weight models. Override LLM_BASE_URL/LLM_API_KEY/
-LLM_*_MODEL to point at a different OpenAI-compatible provider (Together,
-Fireworks, a local vLLM or Ollama server, ...) instead.
+to Mistral's hosted models. Override LLM_BASE_URL/LLM_API_KEY/
+LLM_*_MODEL to point at a different OpenAI-compatible provider (Groq,
+Together, Fireworks, a local vLLM or Ollama server, ...) instead.
 
 No key set -> callers fall back to their own offline path (heuristic
 scoring; fix generation has none and raises).
@@ -24,14 +24,13 @@ import os
 import time
 from typing import Dict, List, Optional
 
-BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")
-# Scoring uses the 70B model rather than 8b-instant: on Groq's free tier it has a
-# larger per-minute token budget, so a scoring batch no longer trips the "request
-# too large for the TPM limit" 413 that forced the whole pass onto the heuristic.
-# Override with LLM_SCORING_MODEL to point at any other model/provider.
-SCORING_MODEL = os.environ.get("LLM_SCORING_MODEL", "llama-3.3-70b-versatile")
-FIX_MODEL = os.environ.get("LLM_FIX_MODEL", "llama-3.1-8b-instant")
-ORCH_MODEL = os.environ.get("LLM_ORCH_MODEL", "llama-3.1-8b-instant")
+BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.mistral.ai/v1")
+# Override with LLM_SCORING_MODEL/LLM_FIX_MODEL/LLM_ORCH_MODEL to point at any
+# other model/provider. codestral-latest is Mistral's code-specialized model,
+# used for fix generation (diff writing) rather than the general chat model.
+SCORING_MODEL = os.environ.get("LLM_SCORING_MODEL", "mistral-small-latest")
+FIX_MODEL = os.environ.get("LLM_FIX_MODEL", "codestral-latest")
+ORCH_MODEL = os.environ.get("LLM_ORCH_MODEL", "mistral-small-latest")
 
 MIN_INTERVAL_SECONDS = float(os.environ.get("LLM_MIN_INTERVAL_SECONDS", "1.0"))
 
@@ -45,7 +44,11 @@ class RateLimitExhausted(RuntimeError):
 
 
 def api_key() -> Optional[str]:
-    return os.environ.get("LLM_API_KEY") or os.environ.get("GROQ_API_KEY")
+    return (
+        os.environ.get("LLM_API_KEY")
+        or os.environ.get("MISTRAL_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+    )
 
 
 def have_key() -> bool:
@@ -82,12 +85,18 @@ def parse_json_response(raw: str) -> Dict:
         raise
 
 
-def request_json_response(**kwargs) -> Dict:
+def request_json_response(raw_out: Optional[List[str]] = None, **kwargs) -> Dict:
     """Request JSON output from the chat-completions endpoint and parse it.
 
     Some OpenAI-compatible endpoints reject the `response_format` parameter even
     though they still return JSON payloads. When that happens we retry once
     without it and use the same fence-stripping parser as the normal path.
+
+    If `raw_out` is given, the model's raw response text is appended to it
+    before parsing -- this lets a caller recover what the model actually said
+    even when parsing raises (e.g. to feed the bad response back into a retry
+    prompt), which the return value alone can't do once parse_json_response
+    has thrown.
     """
     try:
         response = create_chat_completion(
@@ -100,6 +109,8 @@ def request_json_response(**kwargs) -> Dict:
         response = create_chat_completion(**kwargs)
 
     raw = (response.choices[0].message.content or "").strip()
+    if raw_out is not None:
+        raw_out.append(raw)
     return parse_json_response(raw)
 
 

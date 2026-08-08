@@ -35,7 +35,7 @@ import subprocess
 import tempfile
 from typing import Dict, List, Optional
 
-from analyzers.base import Finding
+from analyzers.base import Finding, IGNORE_DIRS
 from agent import llm_client
 from rag import fix_examples
 
@@ -58,6 +58,13 @@ Rules:
   small as possible while actually resolving the finding -- don't rewrite unrelated code."""
 
 MAX_FIX_ATTEMPTS = 3  # retries let the model self-correct a bad/non-matching edit instead of giving up
+
+# Sandbox/tempdir copies must skip the same dirs the analyzers do (IGNORE_DIRS)
+# plus anything dot-prefixed -- without the ".*" catch-all, a copytree with
+# only ".git" excluded drags in .claude/ (IDE state, worktrees -- observed at
+# 162MB in one case), .venv/, and -- worse -- .env itself, copying live API
+# keys into a sandbox that's supposed to be a throwaway.
+_SANDBOX_IGNORE = shutil.ignore_patterns(*IGNORE_DIRS, ".*")
 
 
 class EditNotFoundError(Exception):
@@ -102,12 +109,12 @@ def build_unified_diff(original_content: str, modified_content: str, rel_path: s
 def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
     """Returns {"finding_id": ..., "diff": ...} (empty diff if the model
     never produced a valid edit within MAX_FIX_ATTEMPTS). Requires an LLM
-    key (GROQ_API_KEY/LLM_API_KEY); raises a clear error otherwise (there's
+    key (LLM_API_KEY/MISTRAL_API_KEY); raises a clear error otherwise (there's
     no meaningful offline fallback for diff generation -- unlike scoring,
     this isn't something a cheap heuristic can approximate)."""
     if not llm_client.have_key():
         raise RuntimeError(
-            "No GROQ_API_KEY/LLM_API_KEY set -- fix generation requires a live "
+            "No LLM_API_KEY/MISTRAL_API_KEY set -- fix generation requires a live "
             "LLM. Scoring and eval work offline; this step doesn't."
         )
 
@@ -138,11 +145,13 @@ def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
     for _ in range(MAX_FIX_ATTEMPTS):
         # RateLimitExhausted intentionally isn't caught here: retrying it burns another
         # request against the same limit, so it propagates straight to the caller.
+        raw_out: List[str] = []
         try:
             parsed = llm_client.request_json_response(
                 model=llm_client.FIX_MODEL,
                 max_tokens=1500,
                 messages=messages,
+                raw_out=raw_out,
             )
             edits = parsed["edits"]
             if not edits:
@@ -150,7 +159,11 @@ def propose_fix(finding: Finding, snippet: str, repo_root: str) -> Dict:
             patched_content = _apply_edits(original_content, edits)
         except (json.JSONDecodeError, KeyError, TypeError, ValueError, EditNotFoundError) as e:
             # Retryable: ask the same model to correct itself rather than falling back
-            # to anything non-LLM, or guessing what edit it meant.
+            # to anything non-LLM, or guessing what edit it meant. raw_out is populated
+            # even when parsing itself failed (parse_json_response raises after
+            # request_json_response already appended to it), so the model's actual
+            # bad response is always available here, not just on a valid-JSON/bad-edit failure.
+            raw = raw_out[0] if raw_out else ""
             messages.append({"role": "assistant", "content": raw})
             messages.append({"role": "user", "content":
                 f"That didn't work: {e}. Reply again with ONLY the JSON "
@@ -225,7 +238,7 @@ def _fresh_sandbox(repo_root: str) -> str:
     sandbox = os.path.join(repo_root, ".code_debt", "sandbox")
     if os.path.exists(sandbox):
         shutil.rmtree(sandbox)
-    shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git", ".code_debt"))
+    shutil.copytree(repo_root, sandbox, ignore=_SANDBOX_IGNORE)
     return sandbox
 
 
@@ -289,16 +302,14 @@ def apply_and_verify(repo_root: str, diff_text: str, test_command: Optional[list
     gets this tool's response, which won't come until the nested process
     stops waiting). DEVNULL avoids the whole class of failure, on both
     transports."""
-    result = {"applied": False, "tests_passed": None, "log": ""}
-
     if sandbox_root is None:
         with tempfile.TemporaryDirectory() as tmp:
             sandbox = os.path.join(tmp, "repo")
-            shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git"))
+            shutil.copytree(repo_root, sandbox, ignore=_SANDBOX_IGNORE)
             return _apply_and_verify_impl(repo_root, diff_text, test_command, sandbox)
     sandbox = sandbox_root
     if not os.path.exists(sandbox):
-        shutil.copytree(repo_root, sandbox, ignore=shutil.ignore_patterns(".git"))
+        shutil.copytree(repo_root, sandbox, ignore=_SANDBOX_IGNORE)
     return _apply_and_verify_impl(repo_root, diff_text, test_command, sandbox)
 
 

@@ -61,10 +61,13 @@ def _run_ruff(repo_root: str) -> List[Finding]:
     # too -- otherwise it scans .venv and returns tens of thousands of findings from
     # third-party code. --force-exclude makes the excludes apply even though
     # repo_root is passed explicitly on the command line (without it, ruff ignores
-    # its exclude list for directly-named paths).
-    exclude = ",".join(sorted(IGNORE_DIRS))
+    # its exclude list for directly-named paths). --extend-exclude (not --exclude)
+    # so this adds to ruff's own defaults instead of replacing them; the ".*" glob
+    # covers any dot-directory (.claude, .idea, ...), matching the blanket
+    # `not d.startswith(".")` rule every Python-walk analyzer already applies.
+    exclude = ",".join(sorted(IGNORE_DIRS) + [".*"])
     cmd = ["ruff", "check", "--select", "F401,F841", "--output-format", "json",
-           "--exclude", exclude, "--force-exclude", repo_root]
+           "--extend-exclude", exclude, "--force-exclude", repo_root]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
     except (subprocess.SubprocessError, OSError):

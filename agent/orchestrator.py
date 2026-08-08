@@ -1,8 +1,8 @@
 """
 agent/orchestrator.py
 
-Phase 5: the agentic loop. An LLM (see agent/llm_client.py; Groq's hosted
-Llama models by default) is given 3 of the 6 MCP tools (schemas from
+Phase 5: the agentic loop. An LLM (see agent/llm_client.py; Mistral's hosted
+models by default) is given 3 of the 6 MCP tools (schemas from
 mcp_server/tools.py) -- search_codebase / propose_fix / run_tests -- and,
 for each top-ranked finding, is free to call them in whatever order it
 wants, self-verifying its own fix before moving on, until it either
@@ -55,7 +55,7 @@ from mcp_server import tools as mcp_tools
 # -> summary rarely needs more than 3-4 turns even with one failed-test retry. Override per-run with
 # the MAX_TOOL_TURNS env var.
 MAX_TOOL_TURNS = int(os.environ.get("MAX_TOOL_TURNS", "4"))
-MAX_TOOL_RETRIES = 3  # Groq/Llama occasionally emits a malformed tool call; resample before giving up
+MAX_TOOL_RETRIES = 3  # the model occasionally emits a malformed tool call; resample before giving up
 
 # The only tools actually offered to the model in this loop -- read_finding, read_file_snippet, and
 # get_standards are deliberately left out here since _build_context_message() already inlines their
@@ -87,7 +87,7 @@ def _build_context_message(repo_root: str, finding: Finding) -> str:
     except Exception as e:  # noqa: BLE001 -- surface as text rather than aborting the finding
         snippet = f"(could not read snippet: {e})"
     try:
-        standards = mcp_tools.get_standards(finding.type, repo_root=repo_root)
+        standards = mcp_tools.get_standards(finding.type)
     except Exception as e:  # noqa: BLE001
         standards = f"(could not retrieve standards: {e})"
     return (
@@ -107,7 +107,7 @@ def _execute_tool(repo_root: str, findings_path: str, name: str, tool_input: Dic
             repo_root, tool_input["rel_path"], tool_input["line_start"], tool_input["line_end"]
         )
     if name == "get_standards":
-        return mcp_tools.get_standards(tool_input["finding_type"], repo_root=repo_root)
+        return mcp_tools.get_standards(tool_input["finding_type"])
     if name == "search_codebase":
         return mcp_tools.search_codebase(repo_root, tool_input["pattern"])
     if name == "propose_fix":
@@ -470,7 +470,7 @@ async def _resolve_finding_mcp(session, repo_root: str, sf: ScoredFinding, laten
                                 model: Optional[str] = None) -> Dict:
     """Same control loop as resolve_finding(), but every tool call crosses
     the MCP stdio boundary via `session` instead of an in-process dispatch.
-    The Groq call is still a blocking HTTP request, so it's run in a thread
+    The LLM call is still a blocking HTTP request, so it's run in a thread
     (asyncio.to_thread) rather than stalling the event loop.
 
     `system_prompt` selects the generalist or a specialist persona, exactly as
@@ -563,7 +563,7 @@ async def _run_mcp_session(repo_root: str, scored: List[ScoredFinding],
         # StdioServerParameters defaults to a minimal environment (PATH, TEMP,
         # etc.) that deliberately excludes everything else -- without this,
         # the server's own propose_fix (it calls the LLM too, server-side)
-        # fails every time with "no GROQ_API_KEY set", key present or not.
+        # fails every time with "no LLM_API_KEY/MISTRAL_API_KEY set", key present or not.
         env=dict(os.environ),
     )
 

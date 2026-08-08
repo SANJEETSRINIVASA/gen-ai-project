@@ -14,10 +14,10 @@ the table below uses that same numbering, not a separate CLI-command count.
 | Phase | Name | Command | Deterministic or LLM? |
 |---|---|---|---|
 | 1 | Scan | `main.py scan` | **100% deterministic.** AST parsing, regex, and external CLI tools (`radon`, `jscpd`, `ruff`, `git`). No API calls, no model, fully reproducible. |
-| 2 | Score | `main.py score` | **LLM if a key is set** (Groq, batched — see `agent/scoring.py`), **deterministic heuristic otherwise** (exact rules below). |
-| 3 | RAG support | *(no standalone command — used inside `score`; disable with `--no-rag`)* | Infrastructure, not itself an LLM reasoning call. Voyage *embeds* if configured; otherwise a static lookup table + plain-text fan-in grep — see `rag/`. |
+| 2 | Score | `main.py score` | **LLM if a key is set** (Mistral, batched — see `agent/scoring.py`), **deterministic heuristic otherwise** (exact rules below). |
+| 3 | RAG support | *(no standalone command — used inside `score` and `run`; `--no-rag` on `score` skips only the fan-in pass, not standards retrieval)* | Infrastructure, not itself an LLM reasoning call. A local TF-IDF retrieval index over the coding-standards corpus, plus a separate plain-text fan-in grep — see `rag/`. No external API, no key. |
 | 4 | MCP tool server | *(no standalone command in `main.py`; runnable directly via `python -m mcp_server.server --repo-root ...`, or spawned automatically by `run --transport mcp`)* | Infrastructure — exposes the 6 tools `run`'s agent loop can call. Makes no LLM calls itself. |
-| 5 | Run (agentic) | `main.py run` | **Agentic** (`agent/orchestrator.py`) — the model is given all 6 tools and drives a multi-turn loop (up to `MAX_TOOL_TURNS = 8`) to read code, propose a fix diff, and self-verify with tests. No offline mode; requires a key. Tool execution crosses a real MCP stdio transport with `--transport mcp`, or dispatches in-process (default) — see the "Run" section below. |
+| 5 | Run (agentic) | `main.py run` | **Agentic** (`agent/orchestrator.py`) — the model is given 3 of the 6 tools (the other 3 are pre-fetched and inlined instead) and drives a multi-turn loop (up to `MAX_TOOL_TURNS`, 4 by default) to propose a fix and self-verify with tests. No offline mode; requires a key. Tool execution crosses a real MCP stdio transport with `--transport mcp`, or dispatches in-process (default) — see the "Run" section below. |
 | — | Eval | `main.py eval` | Deterministic — compares `scan` output (Phase 1) to a planted ground truth, no LLM involved. |
 
 Everything below the "Scan" row of the table is what produced the finding
@@ -71,11 +71,24 @@ bottom for completeness, since you'll hit it next.
   broader context (fan-in, churn).
 
 ### `duplication` — `analyzers/duplication.py`
-- Shells out to `jscpd` (`npm i -g jscpd`), polyglot (Python + JS/TS).
-- **Rule**: token-based copy-paste detection, `--min-lines 5 --min-tokens 50`.
-- If `jscpd` isn't on `PATH`, this analyzer returns zero findings rather
-  than failing — recall for this type is 0 until it's installed. That's
-  why `duplication` shows `0` in every run so far in this project.
+- Prefers shelling out to `jscpd` (`npm i -g jscpd`), polyglot (Python +
+  JS/TS). **Rule** (jscpd path): token-based copy-paste detection,
+  `--min-lines 5 --min-tokens 50`.
+- If `jscpd` isn't on `PATH`, this does **not** just return zero findings —
+  there's a dependency-free AST fallback for the Python-only case
+  (`_fallback_python_duplication`): every function body (≥`MIN_LINES`, 5
+  lines, same floor as jscpd's) gets hashed into a structural signature —
+  statement/expression node types + literal values, with `Name`/`arg`
+  identifiers mapped to positional placeholders (`V0`, `V1`, ...) so a
+  simple rename doesn't defeat the match. Two functions whose signatures
+  collide are reported as structurally identical (a type-2 clone), each
+  pointing at one other member of its group. This deliberately does **not**
+  do jscpd's token-window/percentage-overlap analysis (partial duplication
+  inside a larger function) — only whole-function clones — so recall is
+  lower without `jscpd`, but it is not 0 by design; e.g. `eval/sample_repo`
+  currently trips 2 real duplication true positives via this fallback with
+  no `jscpd` installed. JS/TS duplication still needs `jscpd` — the fallback
+  is Python-only.
 
 ### `long_parameter_list` — `analyzers/long_parameter_list.py`
 - Pure AST, no external dependency.
@@ -111,9 +124,12 @@ bottom for completeness, since you'll hit it next.
   `unused_variable`. The `symbol` field is parsed out of ruff's own
   message text (the backtick-quoted identifier), since ruff's JSON
   doesn't expose it as a separate structured field.
-- If `ruff` isn't on `PATH`, this analyzer returns zero findings rather
-  than failing — recall for both types is 0 until it's installed, same
-  degrade-gracefully pattern as `duplication`/`jscpd`.
+- If `ruff` isn't on `PATH`, this analyzer returns zero findings rather than
+  failing — recall for both types is genuinely 0 until it's installed.
+  Unlike `duplication`, there's no dependency-free fallback here: ruff's
+  scope analysis (closures, comprehensions, augmented assignment, `__all__`
+  re-exports) is exactly the edge-case swamp not worth hand-rolling (see the
+  "Deliberately doesn't hand-roll" note above).
 - **No double-reporting**: `dead_code` covers unused top-level
   functions/classes; this analyzer covers imports and local variables —
   they don't overlap by construction.
@@ -152,7 +168,7 @@ bottom for completeness, since you'll hit it next.
 
 ## Score: how impact/effort is decided
 
-### LLM mode (default, if `GROQ_API_KEY`/`LLM_API_KEY` is set)
+### LLM mode (default, if `MISTRAL_API_KEY`/`LLM_API_KEY` is set)
 `agent/scoring.py` batches up to 10 findings per call, sends each finding's
 type/description/metric plus its fan-in, git-commit count, and a retrieved
 coding-standard snippet, and asks the model for `impact` (1-5), `effort`
@@ -198,13 +214,27 @@ same as the LLM path in `agent/roadmap.py` (e.g. `"impact 3 (fan-in 4 ≥ 2;
   Backlog, at ratio thresholds 2.0 and 1.0 — see `agent/roadmap.py`).
 
 ## Run: how fixes are proposed (always LLM, no offline mode)
-`agent/orchestrator.py` gives the model 6 tools (read the finding, read a
-code snippet, get coding standards, search the codebase, propose a diff,
-run tests in a sandbox) and lets it work through them in a loop, up to 8
-turns, until it self-reports resolved/unresolved. `agent/fixgen.py`
-generates the actual diff text; nothing here is rule-based — it's entirely
-the model's judgment, verified afterward by actually running the test
-suite against the proposed patch in a throwaway copy of the repo.
+`agent/orchestrator.py` pre-fetches the finding, its code snippet, and its
+coding standards (all deterministic lookups) and inlines them into the
+model's first message, then offers it 3 live tools --  `search_codebase`,
+`propose_fix`, `run_tests` -- in a loop, up to `MAX_TOOL_TURNS` turns
+(4 by default, overridable via that env var), until it self-reports
+resolved/unresolved. (The other 3 tools -- `read_finding`,
+`read_file_snippet`, `get_standards` -- are still exposed by the MCP server
+for protocol compatibility / external clients; the orchestrator's own loop
+just doesn't spend a turn calling them itself, since it already inlined
+their results.)
+
+`agent/fixgen.py` generates the fix: the model does **not** hand-author diff
+text. It returns a structured `{"edits": [{"old_str", "new_str"}]}` --
+`old_str` must be an exact, verbatim substring of the source it was shown --
+and the unified diff is built deterministically from that with
+`difflib.unified_diff()`, which gets hunk headers and context right by
+construction. Nothing here is rule-based in terms of *what* to change --
+that's entirely the model's judgment -- but *how the diff text is produced*
+is deterministic once the model picks its edit. The result is verified
+afterward by actually running the test suite against the proposed patch in
+a throwaway copy of the repo.
 
 ### Tool-execution transport: `--transport {in-process,mcp}`
 The model side is identical either way (same 6 tools, same turn budget) --
@@ -232,17 +262,26 @@ if you extend either transport further:
   Fixed with `stdin=subprocess.DEVNULL` on both calls.
 - `StdioServerParameters` (used to spawn the `mcp`-transport server)
   defaults to a minimal environment (PATH, TEMP, etc.), not the parent
-  process's -- so the spawned server had no `GROQ_API_KEY` and every
+  process's -- so the spawned server had no LLM API key and every
   server-side `propose_fix` call failed. Fixed by passing
   `env=dict(os.environ)` explicitly.
 
 **Not yet true for either transport**: fix *resolution* quality (a clean
-"✅ tests pass" outcome) is bounded by the underlying model's diff-writing
-reliability, not by which transport delivered the tool call -- confirmed
-by reproducing the identical failure mode on both transports against the
-same finding. Groq's `llama-3.1-8b-instant` (the default model) has a
-tendency to echo `read_file_snippet`'s `NNN| ` line-number formatting
-into its diff output instead of proper unified-diff syntax, which
-`git apply` then rejects. See `agent/fixgen.py::_extract_diff()` for the
-existing mitigation (salvages valid diff fragments out of prose) --
-it doesn't fully solve this specific failure mode.
+"✅ tests pass" outcome) is bounded by the underlying model's judgment, not
+by which transport delivered the tool call -- confirmed by reproducing the
+identical failure mode on both transports against the same finding.
+
+This surfaced a real failure mode during development, since fixed at the
+root rather than patched around: Groq's `llama-3.1-8b-instant` (the default
+model at the time, when the model was asked to hand-author unified diff
+text directly) had a tendency to echo `read_file_snippet`'s `NNN| `
+line-number formatting into its diff output instead of proper unified-diff
+syntax, which `git apply` then rejected. The fix was two-part: (1)
+`read_file_snippet` now shows the fix-generation prompt unprefixed source
+(`numbered=False` -- see `mcp_server/tools.py`), so there are no line
+numbers to echo in the first place, and (2) the model no longer writes diff
+syntax at all -- see `agent/fixgen.py`'s module docstring for the structured
+`{"edits": [{"old_str", "new_str"}]}` approach, where the diff is built
+deterministically by `difflib.unified_diff()` instead. Whether this fully
+closes the failure mode on Mistral's models specifically hasn't been
+rigorously re-benchmarked (see `ONBOARDING.md`'s "what still needs work").

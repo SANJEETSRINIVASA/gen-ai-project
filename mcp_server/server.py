@@ -60,7 +60,7 @@ def build_server(repo_root: str):
     @mcp.tool()
     def get_standards(finding_type: str) -> str:
         """Retrieve coding-standards guidance relevant to a finding type."""
-        return tools.get_standards(finding_type, repo_root=repo_root)
+        return tools.get_standards(finding_type)
 
     @mcp.tool()
     def search_codebase(pattern: str) -> list:

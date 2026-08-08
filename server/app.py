@@ -26,6 +26,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from agent import fixgen
+from analyzers.base import IGNORE_DIRS
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -299,8 +300,7 @@ def validate_repo(path: str = Query(...)):
     py_count = 0
     if ok:
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [d for d in dirnames
-                           if d not in {".git", ".venv", "venv", "node_modules", "__pycache__"}]
+            dirnames[:] = [d for d in dirnames if d not in IGNORE_DIRS and not d.startswith(".")]
             py_count += sum(1 for f in filenames if f.endswith(".py"))
     debt = os.path.join(root, ".code_debt")
     return {
