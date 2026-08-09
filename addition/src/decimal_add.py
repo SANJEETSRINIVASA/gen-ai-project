@@ -1,4 +1,4 @@
-"""Decimal addition utilities (for money-safe arithmetic)."""
+"""Decimal addition utility (for money-safe arithmetic)."""
 from decimal import Decimal, ROUND_HALF_UP
 
 
