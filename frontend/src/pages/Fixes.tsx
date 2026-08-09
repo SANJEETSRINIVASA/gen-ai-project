@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../lib/api'
 import { useRepo } from '../lib/store'
-import { Card, EmptyState, Spinner, StatusBadge, TypeBadge } from '../components/ui'
+import { ApplyButton, Card, EmptyState, Spinner, StatusBadge, TypeBadge } from '../components/ui'
 import {
   FIX_STATUS_META, fixStatus, isRejected,
   type FixResult, type FixStatus, type ScoredFinding,
@@ -22,59 +21,6 @@ interface Entry {
 }
 
 const STATUS_ORDER: FixStatus[] = ['verified', 'tests-failed', 'rejected', 'not-applied', 'error']
-
-/* Two-step apply: first click arms the confirmation, second click ships the
-   diff to the real repo through the backend. */
-function ApplyButton({ repo, findingId, onApplied }: {
-  repo: string; findingId: string; onApplied: () => void
-}) {
-  const [arming, setArming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => { setArming(false); setError(null) }, [findingId])
-
-  const apply = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      await api.applyFix(repo, findingId)
-      onApplied()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-      setArming(false)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (busy) return <Spinner label="Applying to repo…" />
-
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      {arming ? (
-        <>
-          <span className="text-xs text-ink-2">Apply this diff to your real files?</span>
-          <button onClick={apply}
-            className="rounded-lg px-3 py-1.5 text-xs font-medium text-white"
-            style={{ background: 'var(--status-good)' }}>
-            Yes, apply
-          </button>
-          <button onClick={() => setArming(false)}
-            className="rounded-lg border border-edge px-3 py-1.5 text-xs text-ink-2 hover:bg-page">
-            Cancel
-          </button>
-        </>
-      ) : (
-        <button onClick={() => setArming(true)}
-          className="rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
-          style={{ background: 'var(--series-1)' }}>
-          Apply to repo
-        </button>
-      )}
-      {error && <span className="w-full text-xs" style={{ color: 'var(--status-critical)' }}>{error}</span>}
-    </span>
-  )
-}
 
 export function FixesPage() {
   const { repo, fixes, scored, refresh } = useRepo()

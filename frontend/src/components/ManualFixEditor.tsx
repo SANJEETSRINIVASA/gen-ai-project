@@ -5,7 +5,7 @@ import { api } from '../lib/api'
 import { clampDiffSash, defineEditorThemes, languageFromPath } from '../lib/monaco'
 import { useTheme } from '../lib/store'
 import { FIX_STATUS_META, fixStatus, type Finding, type FixResult } from '../lib/types'
-import { Spinner, StatusBadge } from './ui'
+import { ApplyButton, Spinner, StatusBadge } from './ui'
 
 type ModifiedEditor = ReturnType<Parameters<DiffOnMount>[0]['getModifiedEditor']>
 
@@ -79,6 +79,14 @@ export function ManualFixEditor({ repo, finding, onSaved }: {
     if (content !== null) modifiedRef.current?.setValue(content)
   }
 
+  const handleApplied = () => {
+    setSavedFix(prev => {
+      const updated = prev ? { ...prev, applied_to_repo: true } : prev
+      if (updated) onSaved?.(updated)
+      return updated
+    })
+  }
+
   const handleMount: DiffOnMount = (editor, monacoInstance: typeof monacoNs) => {
     clampDiffSash(editor)
     const modified = editor.getModifiedEditor()
@@ -132,6 +140,19 @@ export function ManualFixEditor({ repo, finding, onSaved }: {
           )}
         </span>
       </div>
+
+      {!dirty && savedFix && fixStatus(savedFix) === 'verified' && (
+        <div className="flex items-center justify-between gap-3 border-b border-edge bg-page px-3 py-2.5">
+          {savedFix.applied_to_repo ? (
+            <>
+              <StatusBadge kind="good" label="Applied to your repo" />
+              <span className="text-xs text-ink-3">re-run a scan to refresh the findings</span>
+            </>
+          ) : (
+            <ApplyButton repo={repo} findingId={finding.id} onApplied={handleApplied} />
+          )}
+        </div>
+      )}
 
       {saveError && (
         <p className="border-b border-edge px-3 py-1.5 text-xs" style={{ color: 'var(--status-critical)' }}>
